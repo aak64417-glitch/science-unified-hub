@@ -275,13 +275,13 @@ const bal=new THREE.Group();{const b=Y.box(.9,.16,.75,0xf0f0ee,{phys:true,roughn
 const lcd=KIT.lcd(.5,.15);lcd.m.position.set(-1.7,.1,.885);lcd.m.rotation.x=-.3;L.add(lcd.m);lcd.set('0.0 g');
 /* graduated cylinder 100 mL */
 const CR=.25,AREA=Math.PI*CR*CR,PERML=Math.pow(SC,3)/AREA,CH=110*PERML+.15;
-const cyl=X.vessel(CR+.022,CH,{level:V1*PERML,col:0x6fb7e6});cyl.g.position.set(0,.06,.5);L.add(cyl.g);
+const cyl=X.vessel(CR+.022,CH,{level:V1*PERML,col:0x5aa8e0,op:.5});cyl.lm.userData.see=1;cyl.g.position.set(0,.06,.5);L.add(cyl.g);
 const cbase=Y.cyl(.36,.4,.06,0x2b3036,32);cbase.position.set(0,.03,.5);L.add(cbase);
 const gtex=canvasTex(256,1024,c=>{c.clearRect(0,0,256,1024);c.fillStyle='#10302c';c.strokeStyle='#10302c';c.font='bold 40px "IBM Plex Mono",monospace';
   const y0=1024-1024*(.022/CH),per=1024*PERML/CH;for(let v=0;v<=100;v+=2){const y=y0-v*per;c.lineWidth=v%10?3:6;c.beginPath();c.moveTo(0,y);c.lineTo(v%10?50:95,y);c.stroke();if(!(v%10))c.fillText(String(v),104,y+14);}});
 const gm2=new THREE.Mesh(new THREE.CylinderGeometry(CR+.03,CR+.03,CH,32,1,true,-.55,1.1),new THREE.MeshBasicMaterial({map:gtex,transparent:true,depthWrite:false}));gm2.position.set(0,.06+CH/2,.5);gm2.renderOrder=7;L.add(gm2);gm2.userData.noEdge=1;
 /* tank */
-const tank=X.glassBox(1.0,.7,.6);tank.position.set(1.75,0,.4);L.add(tank);const tw=new THREE.Mesh(new THREE.BoxGeometry(.97,.55,.57),G.water(0x6fb7e6,.5));tw.position.set(1.75,.04+.275,.4);L.add(tw);
+const tank=X.glassBox(1.0,.7,.6);tank.position.set(1.75,0,.4);L.add(tank);const tw=new THREE.Mesh(new THREE.BoxGeometry(.97,.55,.57),G.water(0x5aa8e0,.45));tw.material.userData.see=1;tw.position.set(1.75,.04+.275,.4);L.add(tw);
 L.label('حوض الماء',V(1.75,.85,.7),'');L.label('المخبار المدرّج',V(0,CH+.3,.5),'');L.label('الميزان',V(-1.7,.5,.5),'');
 /* objects */
 const mk=o=>{let m;const w=o.w*SC,h=o.h*SC;const mat=KIT.mat(o.c,{metalness:o.met,roughness:o.met?.3:.75});
@@ -363,7 +363,7 @@ const foam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,1,32),new THREE.Mes
 /* paper */
 const P2=POS.paper;const pieces=[];[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.3,.006,.4),KIT.mat(0xfbfaf4,{roughness:.9}));p.position.copy(P2).add(V(a*.15,.05,b*.2));p.userData.h=p.position.clone();L.add(p);pieces.push(p);});
 /* rust */
-const P3p=POS.rust;const bk2=X.vessel(.3,.55,{level:.38,col:0xdbe9ef});bk2.g.position.copy(P3p);L.add(bk2.g);
+const P3p=POS.rust;const bk2=X.vessel(.3,.55,{level:.38,col:0x9cc8e0,op:.5});bk2.lm.userData.see=1;bk2.g.position.copy(P3p);L.add(bk2.g);
 const nail=new THREE.Group();{const sh=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5,12),KIT.mat(0x9aa3a8,{metalness:.85,roughness:.3}));const hd=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.02,16),sh.material);hd.position.y=.25;nail.add(sh,hd);nail.userData.m=sh.material;}
 nail.position.copy(P3p).add(V(0,.3,0));nail.rotation.z=.25;L.add(nail);const sedi=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.03,32),KIT.mat(0x8a4a1c,{roughness:.9}));sedi.position.copy(P3p).add(V(0,.05,0));sedi.visible=false;L.add(sedi);
 /* sugar */

@@ -28,7 +28,7 @@ const DARK=new THREE.Vector3(.11,.23,.27);
 const isStd=m=>m&&(m.isMeshStandardMaterial||m.isMeshPhongMaterial);
 const hsl={h:0,s:0,l:0};
 function kind(m){if(!isStd(m))return null;if(m.blending===THREE.AdditiveBlending)return null;
-  if(m.userData.liq)return 'liquid';if(m.userData.glass)return 'glass';
+  if(m.userData.see)return null;if(m.userData.liq)return 'liquid';if(m.userData.glass)return 'glass';
   if(!m.transparent||m.opacity>=.97)return 'solid';m.color.getHSL(hsl);
   if(m.opacity<.62&&hsl.l>.55&&hsl.s<.55&&!m.map)return 'glass';
   return 'liquid';}
