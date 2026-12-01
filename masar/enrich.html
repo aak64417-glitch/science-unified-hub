@@ -100,6 +100,9 @@ h2.sec{font-size:17px;margin:14px 2px 8px;color:var(--v2)}
 .upbox{margin-top:12px;background:#f1fbf6;border:2px dashed #9fd8bf;border-radius:16px;padding:10px 12px}.upbox small{display:block;color:var(--muted);font-weight:500;font-size:13px}
 .uprow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.upbtn{background:#fff;border:1px solid #9fd8bf;border-radius:12px;padding:8px 12px;font-size:14.5px;cursor:pointer}
 .uplist{margin-top:6px;display:grid;gap:4px}.upit{font-size:14px;background:#fff;border-radius:10px;padding:5px 10px}.upit.ok{color:var(--ok)}.upit.err{color:var(--bad)}
+.ms.prog{border-color:#e7dcfa;background:linear-gradient(135deg,#fff,#f6f1ff)}.pbar{height:6px;background:var(--soft);border-radius:6px;margin-top:5px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#f59e0b)}
+.sess{display:grid;gap:8px;margin-top:12px}.ses{display:grid;grid-template-columns:38px 1fr;align-items:center;text-align:right;background:var(--soft);border-radius:14px;padding:10px 12px;color:var(--ink);border:2px solid transparent}.ses span{font-size:24px;grid-row:span 2}.ses b{font-size:15px}.ses small{color:var(--muted);font-weight:500;font-size:12.5px}.ses.ok{background:var(--okbg);border-color:#9fd8bf}
+.ordl{margin:0 0 8px;padding:0 20px 0 0;display:grid;gap:4px}.ordl li{background:var(--okbg);border-radius:10px;padding:5px 10px;font-size:14.5px}.ordopts{display:grid;gap:6px}.ordopts .chip{text-align:right;border-radius:12px}.chip.no{border-color:var(--bad);animation:shake .3s}
 @media(max-height:680px){.pane{padding:14px}.pane p{font-size:15.5px;line-height:1.7}.opt{padding:8px 12px;font-size:15px}.pane h3{font-size:17px}}
 </style>
 </head>
@@ -112,7 +115,7 @@ h2.sec{font-size:17px;margin:14px 2px 8px;color:var(--v2)}
   <div class="stats"><div class="st g"><b id="sPts">0</b><span>نقطة تميّز</span></div><div class="st"><b id="sDone">0</b><span>مهمة مكتملة</span></div><div class="st"><b id="sAcc">—</b><span>دقة التحديات</span></div></div>
   <div class="lvl"><span id="lvName">🔭 مستكشف</span><div class="bar"><i id="lvBar" style="width:0"></i></div><span id="lvNext"></span></div>
   <div class="badges" id="badges"></div>
-  <h2 class="sec">🚀 مهماتك الإثرائية</h2>
+  <div id="progWrap" class="hide"><h2 class="sec">🌠 برامجي الإثرائية</h2><div class="grid" id="pgrid"></div></div><h2 class="sec">🚀 مهماتك الإثرائية</h2>
   <div class="grid" id="grid"></div>
  </div>
 </div>
@@ -126,7 +129,7 @@ h2.sec{font-size:17px;margin:14px 2px 8px;color:var(--v2)}
  </div>
 </div>
 
-<script src="enrich-data.js?v=20261127a"></script>
+<script src="enrich-data.js?v=20261127a"></script><script src="programs-data.js?v=1"></script>
 <script>
 const BASE="https://yqoleecldcvnfdmkqgeq.supabase.co",KEY="sb_publishable_P-wXPFs08V6kTx5FkFZXsA_x-ElUhhd",
 Q=new URLSearchParams(location.search),token=Q.get("t")||"",DEMO=!token&&Q.has("demo"),
@@ -142,7 +145,7 @@ let lessons=[],student={};
 async function rpc(name,p){if(DEMO){await new Promise(r=>setTimeout(r,200));return name==="masar_student_home"?{name:"طالب متميز (معاينة)",class:"إثراء 1/1",lessons:ENRICH.slice(0,4).map(x=>({key:x.key,title:x.key,enabled:true}))}:{ok:true}}
  const r=await fetch(BASE+"/rest/v1/rpc/"+name,{method:"POST",headers:H,body:JSON.stringify(p)});const t=await r.text();let j;try{j=JSON.parse(t)}catch{j={error:t}}if(!r.ok||j.error)throw Error(j.error||j.message||"فشل الاتصال");return j}
 /* إرسال النتائج مع طابور احتياطي عند انقطاع الإنترنت */
-async function submit(item){try{await rpc("masar_student_submit",item);return true}catch(e){me.queue.push(item);save();return false}}
+async function submit(item){try{await rpc("masar_student_submit",item);return true}catch(e){const alt=isProgKey(item.p_lesson_key)&&lessons.find(l=>!isProgKey(l.key));if(alt){try{await rpc("masar_student_submit",Object.assign({},item,{p_lesson_key:alt.key}));return true}catch(e2){}}me.queue.push(item);save();return false}}
 async function flush(){if(!me.queue.length)return;const q=me.queue.splice(0);save();for(const it of q){try{await rpc("masar_student_submit",it)}catch(e){me.queue.push(it)}}save()}
 const sub=(key,skill,c,t,secs)=>({p_token:token,p_lesson_key:key,p_skill_key:skill,p_skill_title:skill,p_assessment_kind:KIND,p_correct:c,p_total:t,p_seconds:Math.max(1,Math.min(36000,Math.round(secs)))});
 
@@ -158,14 +161,16 @@ const totalPts=()=>Object.values(me.done).reduce((a,d)=>a+ptsOf(d),0);
 const LEVELS=[[0,"🔭 مستكشف"],[60,"🔬 باحث"],[150,"🧠 مفكّر"],[280,"🏅 عالم صغير"],[450,"👑 عبقري العلوم"]];
 const BADGES=[["🌟","أول إنجاز",()=>Object.values(me.done).some(d=>d.best!=null||d.task)],["🧪","عالم المختبر",()=>Object.values(me.done).filter(d=>d.lab).length>=3],["🧠","مفكر ناقد",()=>Object.values(me.done).filter(d=>d.best!=null&&d.best===(d.n||4)).length>=3],["📎","باحث مبدع",()=>Object.values(me.done).filter(d=>d.up&&d.up.length).length>=2],["🛠️","مبتكر",()=>Object.values(me.done).filter(d=>d.task).length>=3],["🏆","بطل الإثراء",()=>mine().length>0&&mine().every(m=>isDone(m.idx))]];
 const isDone=i=>{const d=me.done[i];return !!(d&&d.task&&d.best>=Math.max(2,(d.n||4)-1))};
-function mine(){return lessons.map(l=>({l,idx:ENRICH.findIndex(e=>e.key===l.key||e.t===l.key||e.key===l.title||e.t===l.title)}))}
+const isProgKey=k=>/^برنامج:/.test(String(k||""));
+function mine(){return lessons.filter(l=>!isProgKey(l.key)).map(l=>({l,idx:ENRICH.findIndex(e=>e.key===l.key||e.t===l.key||e.key===l.title||e.t===l.title)}))}
 
 function renderHome(){const list=mine(),pts=totalPts();let lv=0;LEVELS.forEach((x,i)=>{if(pts>=x[0])lv=i});
  $("sPts").textContent=AR(pts);$("sDone").textContent=AR(list.filter(m=>m.idx>=0&&isDone(m.idx)).length);
  const ds=Object.values(me.done).filter(d=>d.best!=null);$("sAcc").textContent=ds.length?AR(Math.round(ds.reduce((a,d)=>a+d.best,0)*100/ds.reduce((a,d)=>a+(d.n||4),0)))+"٪":"—";
  const nx=LEVELS[lv+1];$("lvName").textContent=LEVELS[lv][1];$("lvBar").style.width=(nx?Math.round((pts-LEVELS[lv][0])*100/(nx[0]-LEVELS[lv][0])):100)+"%";$("lvNext").textContent=nx?"التالي: "+nx[1]:"أعلى مستوى ✓";
  $("badges").innerHTML=BADGES.map(([ic,n,ok])=>`<span class="bd ${ok()?"":"off"}">${ic} ${n}</span>`).join("");
- const g=$("grid");g.innerHTML="";
+ renderProgs();const g=$("grid");g.innerHTML="";
+ if(!list.length&&PROGS().length){g.innerHTML='<div class="empty" style="grid-column:1/-1">ابدأ ببرامجك الإثرائية في الأعلى 🌠</div>';return}
  if(!list.length){g.innerHTML='<div class="empty" style="grid-column:1/-1">⏳ لم يُفعّل معلمك أي مهمة إثرائية بعد.<br>عد قريبًا!</div>';return}
  list.forEach(m=>{const b=document.createElement("button");b.type="button";const E=ENRICH[m.idx];
   if(!E){b.className="ms soon";b.innerHTML=`<i>⏳</i><span><b>${esc(m.l.title||m.l.key)}</b><small>المهمة الإثرائية لهذا الدرس قريبًا</small></span>`;g.append(b);return}
@@ -173,13 +178,26 @@ function renderHome(){const list=mine(),pts=totalPts();let lv=0;LEVELS.forEach((
   b.className="ms"+(done?" done":"");b.innerHTML=`<i>${done?"✅":E.ic}</i><span><b>${esc(E.t)}</b><small>${done?"مكتملة • "+AR(ptsOf(d))+" نقطة":d?"أكمل مهمتك…":"اعرف أكثر • مختبر • تحديات • مشروع"}</small>${st?`<div class="stars">${st}</div>`:""}</span>`;
   b.onclick=()=>openMission(m);g.append(b)})}
 
+
+/* ===== البرامج الإثرائية الموضوعية ===== */
+const PROGS=()=>(window.PROGRAMS||[]).map((p,pi)=>({p,pi})).filter(x=>lessons.some(l=>l.key==="برنامج:"+x.p.id));
+const sIdx=(pi,si)=>"P"+pi+"S"+si;
+function progDone(pi){return PROGRAMS[pi].sessions.filter((x,si)=>isDone(sIdx(pi,si))).length}
+function renderProgs(){const L=PROGS(),g=$("pgrid");$("progWrap").classList.toggle("hide",!L.length);g.innerHTML="";
+ L.forEach(({p,pi})=>{const d=progDone(pi),n=p.sessions.length,b=document.createElement("button");b.type="button";b.className="ms prog"+(d===n?" done":"");
+  b.innerHTML=`<i>${d===n?"🏆":p.ic}</i><span><b>${esc(p.t)}</b><small>${AR(n)} جلسات • ${d===n?"مكتمل":"أنجزت "+AR(d)+" من "+AR(n)}</small><div class="pbar"><i style="width:${Math.round(d*100/n)}%"></i></div></span>`;b.onclick=()=>openProgram(pi);g.append(b)})}
+function openProgram(pi){const p=PROGRAMS[pi],key="برنامج:"+p.id,l=lessons.find(x=>x.key===key)||{key,title:p.t};M=null;
+ $("mTitle").textContent=p.ic+" "+p.t;$("home").classList.add("hide");$("mission").classList.remove("hide");$("dots").innerHTML="";
+ $("stage").innerHTML=`<div class="pane"><span class="tag g">🌠 برنامج إثرائي</span><h3>${esc(p.t)}</h3><p>${esc(p.idea)}</p><div class="note">🎯 المنتج النهائي: ${esc(p.product)}</div><div class="sess">${p.sessions.map((x,si)=>{const ix=sIdx(pi,si),dn=isDone(ix),st=me.done[ix];return `<button type="button" class="ses ${dn?"ok":""}" data-si="${si}"><span>${dn?"✅":x.ic}</span><b>الجلسة ${AR(si+1)}: ${esc(x.t)}</b><small>${dn?"مكتملة":st?"قيد الإنجاز":"ابدأ"}</small></button>`}).join("")}</div></div>`;
+ $("stage").querySelectorAll("[data-si]").forEach(b=>b.onclick=()=>{const si=+b.dataset.si,x=p.sessions[si];openMission({l,idx:sIdx(pi,si),prog:pi,si,E:Object.assign({key,ic:x.ic,t:p.t+" — الجلسة "+(si+1)+": "+x.t,idea:p.idea},x)})});
+ foot([["العودة إلى صفحتي","",()=>{$("mission").classList.add("hide");$("home").classList.remove("hide");renderHome()}]])}
 /* ===== المهمة (الإصدار الثاني): اعرف أكثر ← العالِم والمهنة ← المختبر ← التحديات ← المشروع ورفع الملف ===== */
 const SK_L="إثراء — المختبر الافتراضي",BUCKET="masar-uploads";
 let M=null;
 const STEPS=E=>["read","sci","lab",...(E.lab?["lrep"]:[]),...E.q.map((q,i)=>"q"+i),"task","fin"];
-function openMission(m){const E=ENRICH[m.idx];M={m,E,st:STEPS(E),step:0,ans:[],pick:[],labOk:false,labNote:"",up:[],t0:Date.now()};{const d=me.done[m.idx]||{};M.lrep=Object.assign({},d.lrep||{});M.pj=d.pj!=null?d.pj:null;M.own=Object.assign({h:"",d:""},d.own||{});M.prep=Object.assign({},d.prep||{})}$("mTitle").textContent=E.ic+" "+E.t;$("home").classList.add("hide");$("mission").classList.remove("hide");draw()}
+function openMission(m){const E=m.E||ENRICH[m.idx];M={m,E,st:STEPS(E),step:0,ans:[],pick:[],labOk:false,labNote:"",up:[],t0:Date.now()};{const d=me.done[m.idx]||{};M.lrep=Object.assign({},d.lrep||{});M.pj=d.pj!=null?d.pj:null;M.own=Object.assign({h:"",d:""},d.own||{});M.prep=Object.assign({},d.prep||{})}$("mTitle").textContent=E.ic+" "+E.t;$("home").classList.add("hide");$("mission").classList.remove("hide");draw()}
 $("mBack").onclick=()=>{if(M&&M.step>0&&M.st[M.step]!=="fin"&&!confirm("الخروج من المهمة؟ لن تُحفظ هذه المحاولة."))return;closeMission()};
-function closeMission(){M=null;$("mission").classList.add("hide");$("home").classList.remove("hide");renderHome();window.scrollTo(0,0)}
+function closeMission(){const back=M&&M.m&&M.m.prog;M=null;if(back!=null){openProgram(back);return}$("mission").classList.add("hide");$("home").classList.remove("hide");renderHome();window.scrollTo(0,0)}
 function dots(){$("dots").innerHTML=M.st.slice(0,-1).map((k,i)=>{let c=i===M.step?"on":i<M.step?"ok":"";if(k[0]==="q"&&k!=="q"&&M.ans[+k.slice(1)]!=null)c=M.ans[+k.slice(1)]?"ok":"no";return `<i class="${c}"></i>`}).join("")}
 function foot(btns){const f=$("foot");f.innerHTML="";btns.forEach(([t,cls,fn,dis])=>{const b=document.createElement("button");b.type="button";b.className="btn "+(cls||"");b.textContent=t;b.disabled=!!dis;b.onclick=fn;f.append(b)})}
 const next=()=>{M.step++;draw()};
@@ -247,7 +265,7 @@ async function finish(task){if(task&&prepOk()&&!M.prep.sent){const ok=await send
  const prev=me.done[idx]||{},before=ptsOf(me.done[idx]);const pjv=M.pj!=null?{pj:M.pj,own:M.pj===2?{h:M.own.h.trim(),d:M.own.d.trim()}:undefined}:{};
  const d=Object.assign({},prev,pjv,{best:Math.max(prev.best??-1,c),n,task:!!(prev.task||task),lab:!!(prev.lab||M.labOk),tries:(prev.tries||0)+1,last:Date.now()});me.done[idx]=d;save();
  M.res={c,task,lab:M.labOk,up:ups,pts:Math.max(0,ptsOf(d)-before),sent:true};M.step=M.st.length-1;draw();
- let ok=await submit(sub(key,SK_Q,c,n,secs));if(M.labOk&&!prev.lab)ok=await submit(sub(key,SK_L,1,1,secs))&&ok;if(task&&(!prev.task||ups))ok=await submit(sub(key,SK_T,ups?1:1,1,secs))&&ok;
+ const T_=b=>M.m.prog!=null?b.replace("إثراء","برنامج:"+PROGRAMS[M.m.prog].id+":"+(M.m.si+1)):b;let ok=await submit(sub(key,T_(SK_Q),c,n,secs));if(M.labOk&&!prev.lab)ok=await submit(sub(key,T_(SK_L),1,1,secs))&&ok;if(task&&(!prev.task||ups))ok=await submit(sub(key,T_(SK_T),ups?1:1,1,secs))&&ok;
  if(M){M.res.sent=ok;if(M.st[M.step]==="fin")draw()}if(c===n)confetti();toastBadges()}
 
 let shown=new Set(BADGES.filter(b=>b[2]()).map(b=>b[1]));
@@ -257,6 +275,22 @@ function confetti(){for(let i=0;i<40;i++){const e=document.createElement("i");e.
 /* ===== محرك المختبرات الافتراضية ===== */
 const sl=(id,lab,min,max,step,val,unit)=>`<label class="sl"><span>${lab}: <b id="${id}V">${val}</b> ${unit}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
 const LABS={
+order(host,L,ok,say){const right=L.items.slice(),shuf=right.map((x,i)=>[x,i]).sort(()=>Math.random()-.5);let k=0,err=0;
+  const draw_=()=>{host.innerHTML=`<ol class="ordl">${right.slice(0,k).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>${k<right.length?`<div class="clsprog">اختر الخطوة رقم ${AR(k+1)} من ${AR(right.length)}</div><div class="ordopts">${shuf.filter(x=>x[1]>=k).map(x=>`<button type="button" class="chip" data-i="${x[1]}">${esc(x[0])}</button>`).join("")}</div>`:""}`;
+   host.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{if(+b.dataset.i===k){k++;say("✅ صحيح");draw_();if(k>=right.length)ok(err?"رتّبت الخطوات بعد "+AR(err)+" محاولة خاطئة":"رتّبت الخطوات كلها صحيحة من أول مرة")}else{err++;b.classList.add("no");say("❌ ليست هذه الخطوة التالية — فكّر في التسلسل")}})};draw_();say("اضغط الخطوات بترتيبها الصحيح.")},
+seismo(host,L,ok,say){const ST=[["الرياض",12],["المدينة المنورة",5],["جدة",9]].map(x=>({n:x[0],dt:x[1]+Math.floor(Math.random()*3)}));let k=0;
+  const draw_=()=>{if(k>=ST.length){const near=ST.reduce((a,b)=>a.dt<b.dt?a:b);host.innerHTML=`<table class="lt"><thead><tr><th>المحطة</th><th>فرق الزمن</th><th>البعد</th></tr></thead><tbody>${ST.map(s=>`<tr><td>${s.n}</td><td>${AR(s.dt)} ث</td><td>${AR(s.dt*8)} كم</td></tr>`).join("")}</tbody></table><div class="clsprog">أي محطة أقرب إلى الزلزال؟</div><div class="bins">${ST.map((s,i)=>`<button type="button" class="bin" data-n="${i}">${s.n}</button>`).join("")}</div>`;
+    host.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(ST[+b.dataset.n]===near){b.classList.add("ok");ok("المحطة الأقرب هي التي سجلت أقل فرق زمني")}else{b.classList.add("no");say("❌ الأقرب هي ذات الفرق الزمني الأصغر")}});return}
+   const s=ST[k],d=s.dt*8,opts=[d,s.dt,d+16,Math.round(d/2)].filter((v,i,a)=>a.indexOf(v)===i).sort(()=>Math.random()-.5);
+   host.innerHTML=`<svg viewBox="0 0 300 90" class="labsvg"><line x1="10" y1="45" x2="290" y2="45" stroke="#d9cff0"/><path d="${Array.from({length:56},(_,i)=>{const x=10+i*5,amp=i<8?0:i<8+s.dt*1.6?6:16;return (i?"L":"M")+x+" "+(45+(i%2?amp:-amp))}).join(" ")}" fill="none" stroke="#5b2fb3" stroke-width="1.5"/><text x="50" y="12" font-size="10" fill="#1c7ed6">P تصل</text><text x="${50+s.dt*8}" y="12" font-size="10" fill="#e8590c">S تصل</text></svg><div class="readout">محطة <b>${s.n}</b>: فرق الزمن بين وصول الموجتين = <b>${AR(s.dt)} ث</b><br>المسافة ≈ 8 × فرق الزمن. كم بعد الزلزال؟</div><div class="bins">${opts.map(v=>`<button type="button" class="bin" data-v="${v}">${AR(v)} كم</button>`).join("")}</div>`;
+   host.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{if(+b.dataset.v===d){b.classList.add("ok");say("✅ "+AR(s.dt)+" × 8 = "+AR(d)+" كم");setTimeout(()=>{k++;draw_()},700)}else{b.classList.add("no");say("❌ اضرب فرق الزمن في 8")}})};draw_();say("احسب بعد الزلزال عن كل محطة.")},
+circuit(host,L,ok,say){let mode="s",out=new Set();const tried={s:false,p:false};
+  const draw_=()=>{const lit=i=>!out.has(i)&&(mode==="p"||out.size===0);const bulb=(i,x,y)=>`<g data-b="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="13" fill="${out.has(i)?"#e9ecef":lit(i)?"#ffd43b":"#868e96"}" stroke="#495057"/>${lit(i)?`<circle cx="${x}" cy="${y}" r="20" fill="#ffd43b" opacity=".25"/>`:""}<text x="${x}" y="${y+4}" font-size="11" text-anchor="middle">${out.has(i)?"✕":"💡"}</text></g>`;
+   host.innerHTML=`<div class="chips"><button type="button" class="chip ${mode==="s"?"on":""}" data-m="s">توصيل على التوالي</button><button type="button" class="chip ${mode==="p"?"on":""}" data-m="p">توصيل على التوازي</button></div><svg viewBox="0 0 300 130" class="labsvg"><rect x="20" y="50" width="22" height="34" rx="3" fill="#5b2fb3"/><text x="31" y="100" font-size="9" text-anchor="middle">بطارية</text>${mode==="s"?`<path d="M31 50 V20 H270 V110 H31 V84" fill="none" stroke="#495057" stroke-width="2"/>${bulb(0,100,20)}${bulb(1,180,20)}${bulb(2,270,65)}`:`<path d="M31 50 V20 H270 V110 H31 V84 M110 20 V110 M190 20 V110" fill="none" stroke="#495057" stroke-width="2"/>${bulb(0,110,65)}${bulb(1,190,65)}${bulb(2,270,65)}`}</svg><div class="readout">اضغط مصباحًا لفكّه أو إعادته، ولاحظ ماذا يحدث لبقية المصابيح.</div>`;
+   host.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;out.clear();draw_()});
+   host.querySelectorAll("[data-b]").forEach(g=>g.onclick=()=>{const i=+g.dataset.b;out.has(i)?out.delete(i):out.add(i);if(out.size)tried[mode]=true;draw_();
+    say(mode==="s"?(out.size?"في التوالي: فك مصباح واحد قطع الدائرة فانطفأت كل المصابيح":"أُعيدت المصابيح فأضاءت"):(out.size?"في التوازي: بقية المصابيح ما زالت تضيء لأن لكل منها فرعًا":"أُعيدت المصابيح"));
+    if(tried.s&&tried.p)ok("التوالي مسار واحد، والتوازي فروع مستقلة")})};draw_();say("جرّب فك مصباح في التوصيلين.")},
 classify(host,L,ok,say){let i=0,err=0;const items=L.items.slice();const one=()=>{if(i>=items.length){ok(err?"أخطأت في "+AR(err)+" ثم صحّحت":"صنّفت الكل صحيحًا من أول مرة");host.innerHTML=`<div class="clsdone">${items.map(x=>`<span>${esc(x[0])} ← <b>${esc(L.bins[x[1]])}</b></span>`).join("")}</div>`;return}
   const it=items[i];host.innerHTML=`<div class="clsprog">${AR(i+1)} / ${AR(items.length)}</div><div class="clsit">${esc(it[0])}</div><div class="bins">${L.bins.map((b,j)=>`<button type="button" class="bin" data-j="${j}">${esc(b)}</button>`).join("")}</div>`;
   host.querySelectorAll(".bin").forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(j===it[1]){b.classList.add("ok");say("✅ صحيح");setTimeout(()=>{i++;one()},450)}else{err++;b.classList.add("no");say("❌ فكّر مرة أخرى")}})};one()},
