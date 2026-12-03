@@ -437,6 +437,25 @@ main{max-width:none;width:100%;padding:20px max(2.5vw,14px) 30px}
 .t-formal .rh{border-bottom-color:var(--gd)}
 
 .t-side .chv>div{font-size:11.5px;padding:10px 16px 10px 18px}
+
+.lvg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.lvg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.t-pro .dn{display:flex;align-items:center;gap:14px;justify-content:center}
+.t-pro .dn .lg{display:grid;gap:5px;font-size:13px;font-weight:700;color:#26324d}
+.t-pro .dn .lg div{display:grid;grid-template-columns:14px 1fr auto auto;gap:8px;align-items:center}
+.t-pro .dn .lg i{width:12px;height:12px;border-radius:4px}
+.t-pro .dn .lg b{font-weight:800;color:#13213f}
+.t-pro .dn .lg em{font-style:normal;color:#55627c;font-size:12px;min-width:44px;text-align:left}
+.t-pro .skl{display:grid;gap:7px}
+.t-pro .skl>div{display:grid;grid-template-columns:230px minmax(0,1fr) 50px;gap:10px;align-items:center;font-size:13px;font-weight:700;color:#26324d}
+.t-pro .skl i{height:13px;background:#eef2f7;border-radius:9px;overflow:hidden;display:block}
+.t-pro .skl b{display:block;height:100%;border-radius:9px}
+.t-pro .skl em{font-style:normal;font-weight:800;text-align:left;color:#13213f}
+.t-pro .sks{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.t-pro .sks span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 12px;background:#f1f5fb;color:#26324d}
+.t-pro .sks .ok{background:#ebf8f0;color:#137a3d}.t-pro .sks .no{background:#fdeeee;color:#b4232a}
+.t-pro .sks svg{width:15px;height:15px}
+.rp.an .pbd{gap:13px}
 </style>
 </head>
 <body>
@@ -590,6 +609,7 @@ check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
 zip:'<path d="M6 2h9l5 5v15H6z"/><path d="M11 6h2M11 9h2M11 12h2M10.5 15h3v3h-3z"/>',
 copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
 reset:'<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6v4H9z"/>',
 home:'<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>',
@@ -796,6 +816,50 @@ function coverHTML(list){const s=st(),c=s.colorMode==='fixed'&&okCol(s.color)?s.
  const ix=`<div class="rp t-formal" style="${vars}">${headHTML(s,bk)}<div class="rt"><h1>بنود ملف الإنجاز</h1></div><table class="ix-t"><thead><tr><th>البند</th><th>التقارير</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  return [cv,ix]}
 
+/* ---------- results analysis ---------- */
+const num=v=>{if(v==null)return NaN;const t=String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').replace(/[%٪\s]/g,'');return t===''?NaN:parseFloat(t)};
+const fmtN=x=>Number.isInteger(x)?String(x):x.toFixed(1);
+function pairs(t){return lines(t).map(x=>{const m=x.match(/^(.*?)[\s|:،\-–]*([0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)\s*[%٪]?$/);return m&&m[1].trim()?{l:m[1].replace(/[|:،\-–\s]+$/,'').trim(),v:num(m[2])}:null}).filter(x=>x&&!isNaN(x.v))}
+const LVN=['ممتاز','جيد جدًا','جيد','مقبول','يحتاج دعمًا'],LVC=['#1e6fe0','#20a35a','#f5a524','#f97316','#e5484d'];
+function hasAn(r){const a=r&&r.an;if(!a)return false;return !isNaN(num(a.total))||!isNaN(num(a.avg))||(a.lv||[]).some(x=>num(x)>0)||pairs(a.sk).length>0||pairs(a.cmp).length>0||lines(a.note).length>0}
+function donut(vals){const C=2*Math.PI*58,sum=vals.reduce((x,y)=>x+y,0);let off=0;const sg=vals.map((v,j)=>{if(!v)return '';const L=v/sum*C;const o=`<circle cx="80" cy="80" r="58" fill="none" stroke="${LVC[j]}" stroke-width="28" stroke-dasharray="${L} ${C-L}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;off+=L;return o}).join('');return `<svg viewBox="0 0 160 160" width="150" height="150"><circle cx="80" cy="80" r="58" fill="none" stroke="#eef2f7" stroke-width="28"/>${sg}<text x="80" y="80" text-anchor="middle" font-size="24" font-weight="800" fill="#13213f">${fmtN(sum)}</text><text x="80" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#55627c">طالبًا</text></svg>`}
+function barSvg(ps,sd){const W=360,H=200,pb=34,pt=24,max=Math.max(100,...ps.map(p=>p.v)),gap=(W-20)/ps.length,bw=Math.min(48,gap*.6);let g='';[0,.25,.5,.75,1].forEach(f=>{const y=H-pb-(H-pb-pt)*f;g+=`<line x1="10" x2="${W-10}" y1="${y}" y2="${y}" stroke="#e6ecf4" stroke-width="1"/>`});
+ const b=ps.map((p,j)=>{const h=Math.max(2,(H-pb-pt)*p.v/max),x=10+gap*(ps.length-1-j)+(gap-bw)/2,col=GR[(j+sd)%6];return `<rect x="${x}" y="${H-pb-h}" width="${bw}" height="${h}" rx="6" fill="${col[0]}"/><text x="${x+bw/2}" y="${H-pb-h-7}" text-anchor="middle" font-size="13" font-weight="800" fill="#13213f">${fmtN(p.v)}</text><text x="${x+bw/2}" y="${H-pb+17}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3a4763">${esc(p.l.length>16?p.l.slice(0,15)+'…':p.l)}</text>`}).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">${g}<line x1="10" x2="${W-10}" y1="${H-pb}" y2="${H-pb}" stroke="#b9c5d6" stroke-width="1.5"/>${b}</svg>`}
+function analysisHTML(k){
+ const s=st(),r=S.reports[k]||{},a=r.an||{},{n,item}=keyParts(k),T=theme(),sd=seed()%6,c=colorFor(k);
+ const vars=`--c:${c};--c4:${shade(c,.35)};--c2:${mix(c,.86)};--c3:${mix(c,.95)};--nv:${T.nv};--nv2:${T.nv2};--gd:${T.gd};--tn:${mix(T.nv2,.92)};--tn2:${mix(T.nv2,.96)}`;
+ const {R:HR,L:HL}=hdLines(s);
+ const right=`<div class="mn">${okImg(s.logoA)?`<img src="${s.logoA}" alt=""><br>`:''}${HR.slice(okImg(s.logoA)?2:0).filter(x=>!s.school||x.indexOf(esc(s.school))<0).join('<br>')}</div>`;
+ const lInfo=HL.map(x=>x.replace(/<\/?span>/g,'')).join('<br>');
+ const left=(s.school||lInfo||okImg(s.logoB))?`<div class="scb">${okImg(s.logoB)?`<img src="${s.logoB}" alt="">`:ic('school')}<div>${s.school?`<b>${esc(s.school)}</b>`:''}${lInfo}</div></div>`:'<div></div>';
+ const total=num(a.total),passed=num(a.passed),thr=num(a.thr);
+ const tiles=[];
+ if(!isNaN(total))tiles.push(['users','إجمالي الطلاب',fmtN(total),'#1e6fe0','#eaf2ff','#cfe0fb']);
+ if(!isNaN(total)&&total>0&&!isNaN(passed)&&passed>=0&&passed<=total){const p=passed/total*100;tiles.push(['check','نسبة النجاح',fmtN(+p.toFixed(1))+'%','#1f9d55','#ebf8f0','#c7ead4']);tiles.push(['bars','نسبة عدم النجاح',fmtN(+(100-p).toFixed(1))+'%','#e8860c','#fff4e5','#f6dcb5'])}
+ if(String(a.avg||'').trim())tiles.push(['star','متوسط الدرجات',String(a.avg).trim(),'#7c4ddb','#f3eeff','#ddd0f7']);
+ const pp=(icn,h,body)=>`<div class="pp"><h4><span>${ic(icn)}</span>${h}</h4><div class="bd">${body}</div></div>`;
+ const lv=(a.lv||[]).map(x=>{const v=num(x);return isNaN(v)||v<0?0:v}),lvs=lv.reduce((x,y)=>x+y,0);
+ const pLv=lvs?pp('chart','توزيع مستويات الأداء',`<div class="dn">${donut(lv)}<div class="lg">${lv.map((v,j)=>v?`<div><i style="background:${LVC[j]}"></i>${LVN[j]}<b>${fmtN(v)}</b><em>${fmtN(+(v/lvs*100).toFixed(1))}%</em></div>`:'').join('')}</div></div>`):'';
+ const cm=pairs(a.cmp),pCm=cm.length?pp('bars','مقارنة النتائج عبر الفترات',barSvg(cm.slice(0,8),sd)):'';
+ const sk=pairs(a.sk);let pSk='';
+ if(sk.length){let sum='';if(!isNaN(thr)){const ok=sk.filter(p=>p.v>=thr).length;sum=`<div class="sks"><span class="ok">${CK('#20a35a')}مهارات متقنة: ${ok}</span><span class="no">${CK('#e5484d')}غير متقنة: ${sk.length-ok}</span><span>حد الإتقان: ${fmtN(thr)}%</span></div>`}
+  pSk=pp('target','نسب إتقان المهارات',sum+`<div class="skl">${sk.slice(0,16).map(p=>{const ok=isNaN(thr)?null:p.v>=thr;const col=ok===null?T.nv2:ok?'#20a35a':'#e5484d';return `<div><span>${esc(p.l)}</span><i><b style="width:${Math.min(100,Math.max(0,p.v))}%;background:${col}"></b></i><em>${fmtN(p.v)}%</em></div>`}).join('')}</div>`)}
+ const nt=lines(a.note),pNt=nt.length?pp('bulb','قراءة النتائج',ckL(nt,T.nv2)):'';
+ const two=(x,y)=>x&&y?`<div class="two">${x}${y}</div>`:(x||'')+(y||'');
+ const dt=fmtDate(r.date,r.dateMode||s.dateMode),sub=[String(a.name||'').trim(),(r.place||'').trim(),dt].filter(Boolean).map(esc).join(' — ');
+ const sg=[];if(r.sign??s.sign)sg.push(`<div>المعلم<b>${esc(s.name)}</b><i></i></div>`);if(r.signP??s.signP)sg.push(`<div>مدير المدرسة<b>${esc(s.principal)}</b><i></i></div>`);
+ return `<div class="rp t-pro an" style="${vars}"><div class="phd">${right}<div class="pill">${ic('bars')}<span>تحليل النتائج</span></div>${left}<svg class="swo" viewBox="0 0 794 24" preserveAspectRatio="none"><path d="M0 24V16C220 0 520 30 794 6V24z" fill="#fff"/><path d="M0 15C220 -1 520 29 794 5" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>
+ <div class="pbd"><div class="bn"><div class="md">${ic('chart')}</div><div><div class="k">${esc(item.t)}</div><h1>${esc((txt(k,'title')||'').trim()||keyParts(k).ind)}</h1>${sub?`<p>${sub}</p>`:''}</div>${LAUREL.replace(/#d9a53a|#e3b54e|#cf9a2c/g,T.gd)}</div>
+ ${tiles.length?`<div class="tl" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.map(t=>`<div style="--tc:${t[3]};--tg:${t[4]};--tb:${t[5]}">${ic(t[0])}<small>${t[1]}</small><b style="font-size:20px">${esc(t[2])}</b></div>`).join('')}</div>`:''}
+ ${two(pLv,pCm)}${pSk}${pNt}
+ ${sg.length?`<div class="sgw" style="${sg.length===1?'grid-template-columns:1fr;width:50%;margin:0 auto':''}">${sg.join('')}</div>`:''}</div>
+ <svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="${T.nv}"/><path d="M0 14C240 -6 540 32 794 6" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>`;
+}
+function pagesFor(k){const p=[reportHTML(k)];if(hasAn(S.reports[k]))p.push(analysisHTML(k));return p}
+async function shotAll(k,ratio){const out=[];for(const h of pagesFor(k))out.push(await shot(h,ratio));return out}
+function stack(cvs){if(cvs.length===1)return cvs[0];const g=24,w=cvs[0].width,h=cvs.reduce((a,c)=>a+c.height,0)+g*(cvs.length-1);const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.fillStyle='#d9e1ec';x.fillRect(0,0,w,h);let y=0;for(const c of cvs){x.drawImage(c,0,y);y+=c.height+g}return o}
+
 /* ---------- export ---------- */
 const libs={};
 function loadLib(src,g){if(window[g])return Promise.resolve();if(libs[src])return libs[src];return libs[src]=new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=()=>res();e.onerror=()=>{delete libs[src];rej()};document.head.appendChild(e)})}
@@ -810,25 +874,28 @@ async function save(filename,blob,pngFallback){
  const b=modal(`<b>تنزيل الملفات غير متاح في هذا العرض</b><p class="hint" style="font-size:15px">افتح المنصة في متصفح الجوال أو الحاسب ثم أعد المحاولة، أو نزّل التقرير صورة PNG.</p><div class="acts"><button class="btn p" data-x>حسنًا</button></div>`);b.onclick=e=>{if(e.target.closest('[data-x]'))closeModal()}}
 async function prep(keys){await libsReady();for(const k of keys)await ensureImgs(S.reports[k]);if(keys.some(k=>lines((S.reports[k]||{}).links).length))await loadLib(QRURL,'qrcode')}
 async function exportOne(k,kind){
- try{progress('جارٍ تجهيز التقرير…',.15);await prep([k]);progress('جارٍ رسم التقرير…',.5);const cv=await shot(reportHTML(k));const nm='تقرير - '+fname(txt(k,'title')||keyParts(k).ind);progress('جارٍ إنشاء الملف…',.85);
-  if(kind==='png'){const url=cv.toDataURL('image/png');const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await save(nm+'.png',blob,url)}else await save(nm+'.pdf',pdfFrom([cv]))
+ try{progress('جارٍ تجهيز التقرير…',.15);await prep([k]);progress('جارٍ رسم التقرير…',.5);const cvs=await shotAll(k,2),cv=stack(cvs);const nm='تقرير - '+fname(txt(k,'title')||keyParts(k).ind);progress('جارٍ إنشاء الملف…',.85);
+  if(kind==='png'){const url=cv.toDataURL('image/png');const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await save(nm+'.png',blob,url)}else await save(nm+'.pdf',pdfFrom(cvs))
  }catch(e){closeModal();toast('تعذّر إنشاء الملف — تحقق من الاتصال بالإنترنت ثم أعد المحاولة',4000)}}
 async function exportMany(keys,name,withCover){
  if(!keys.length){toast('لا توجد تقارير جاهزة بعد — أضف التاريخ والشواهد أولًا',3500);return}
  try{progress('جارٍ تجهيز الملف…',0);await prep(keys);const pages=[];if(withCover)for(const h of coverHTML(keys))pages.push(await shot(h,1.6));
-  for(let j=0;j<keys.length;j++){progress(`جارٍ رسم التقرير ${j+1} من ${keys.length}`,(j+.5)/keys.length);pages.push(await shot(reportHTML(keys[j]),1.6))}
+  for(let j=0;j<keys.length;j++){progress(`جارٍ رسم التقرير ${j+1} من ${keys.length}`,(j+.5)/keys.length);pages.push(...await shotAll(keys[j],1.6))}
   progress('جارٍ إنشاء ملف PDF…',1);await save(fname(name)+'.pdf',pdfFrom(pages))
  }catch(e){closeModal();toast('تعذّر إنشاء الملف — تحقق من الاتصال بالإنترنت ثم أعد المحاولة',4000)}}
 async function exportZip(keys,name){
  if(!keys.length){toast('لا توجد تقارير جاهزة بعد — أضف التاريخ والشواهد أولًا',3500);return}
  try{progress('جارٍ تجهيز الصور…',0);await prep(keys);await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');const z=new JSZip();
-  for(let j=0;j<keys.length;j++){progress(`جارٍ رسم التقرير ${j+1} من ${keys.length}`,(j+.5)/keys.length);const cv=await shot(reportHTML(keys[j]),2);const b=await new Promise(r=>cv.toBlob(r,'image/png'));z.file('تقرير - '+fname(txt(keys[j],'title')||keyParts(keys[j]).ind)+'.png',b)}
+  for(let j=0;j<keys.length;j++){progress(`جارٍ رسم التقرير ${j+1} من ${keys.length}`,(j+.5)/keys.length);const cvs=await shotAll(keys[j],2);for(let q=0;q<cvs.length;q++){const b=await new Promise(r=>cvs[q].toBlob(r,'image/png'));z.file('تقرير - '+fname(txt(keys[j],'title')||keyParts(keys[j]).ind)+(q?' - تحليل النتائج':'')+'.png',b)}}
   progress('جارٍ ضغط الملفات…',1);await save(fname(name)+'.zip',await z.generateAsync({type:'blob'}))
  }catch(e){closeModal();toast('تعذّر إنشاء الملف — تحقق من الاتصال بالإنترنت ثم أعد المحاولة',4000)}}
 function readyKeys(n){const out=[];ITEMS.forEach((it,j)=>{if(n&&j+1!==n)return;it.ind.forEach((_,i)=>{const k=(j+1)+'-'+i;if(status(S.reports[k])===2)out.push(k)})});return out}
 
 /* ---------- images ---------- */
 function loadImage(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{res(i);URL.revokeObjectURL(u)};i.onerror=()=>{rej();URL.revokeObjectURL(u)};i.src=u})}
+function compressDrawable(img,W,H,max=1400,limit=235000,png){let s=Math.min(1,max/Math.max(W,H)),q=.85,out='';for(let t=0;t<9;t++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*s));c.height=Math.max(1,Math.round(H*s));const x=c.getContext('2d');if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(img,0,0,c.width,c.height);out=png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',q);if(out.length<limit)break;if(!png&&q>.62)q-=.08;else s*=.8}return out}
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+async function pdfToImages(file,max){await loadLib(PDFJS,'pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];for(let p=1;p<=Math.min(doc.numPages,max);p++){const pg=await doc.getPage(p);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2.2,1500/v0.width)});const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:x,viewport:vp}).promise;out.push(compressDrawable(cv,cv.width,cv.height))}return {imgs:out,total:doc.numPages}}
 async function compress(file,max=1400,limit=235000,png){const img=await loadImage(file);let s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),q=.85,out='';for(let t=0;t<9;t++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));const x=c.getContext('2d');if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(img,0,0,c.width,c.height);out=png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',q);if(out.length<limit)break;if(!png&&q>.62)q-=.08;else s*=.8}return out}
 
 /* ---------- personal link (hosted copy) ---------- */
@@ -868,7 +935,7 @@ function vEvidence(){
  app.innerHTML=h;
 }
 function vHelp(){
- const st=[['أدخل بياناتك','من «الإعدادات» اكتب اسمك ومادتك واسم المدرسة والمدير، وارفع الشعار إن رغبت؛ تظهر تلقائيًا في كل تقرير.'],['اختر البند ثم المؤشر','من الرئيسية افتح البند، ثم اضغط «إضافة الشواهد» على المؤشر المطلوب.'],['حدد التاريخ وأضف الشواهد','اختر تاريخ التنفيذ وارفع حتى 6 صور؛ نص التقرير مكتوب وجاهز.'],['راجع التقرير','شاهد المعاينة، وغيّر التصميم أو اللون أو عدّل النص إن أردت.'],['نزّل التقرير','نزّله PDF أو صورة، أو نزّل تقارير البند كاملة من «تقاريري».'],['ارفعه في حساب المدرسة','ارفع الملف في الموضع المخصص للمؤشر نفسه في منصة رفع التقارير.']];
+ const st=[['أدخل بياناتك','من «الإعدادات» اكتب اسمك ومادتك واسم المدرسة والمدير، وارفع الشعار إن رغبت؛ تظهر تلقائيًا في كل تقرير.'],['اختر البند ثم المؤشر','من الرئيسية افتح البند، ثم اضغط «إضافة الشواهد» على المؤشر المطلوب.'],['حدد التاريخ وأضف الشواهد','اختر تاريخ التنفيذ وارفع حتى 6 صور أو ملف PDF، وأدخل أرقام اختبارك في «بيانات تحليل النتائج» إن رغبت لتُضاف صفحة تحليل بالرسوم البيانية.'],['راجع التقرير','شاهد المعاينة، وغيّر التصميم أو اللون أو عدّل النص إن أردت.'],['نزّل التقرير','نزّله PDF أو صورة، أو نزّل تقارير البند كاملة من «تقاريري».'],['ارفعه في حساب المدرسة','ارفع الملف في الموضع المخصص للمؤشر نفسه في منصة رفع التقارير.']];
  app.innerHTML=hd('#5b3fc4',ic('help'),'المساعدة','طريقة إعداد تقارير ملف الإنجاز في ست خطوات')+`<div class="hl">${st.map((x,j)=>`<div class="box"><b><i>${'١٢٣٤٥٦'[j]}</i>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div>
  <div class="box" style="margin-top:16px"><h3>${ic('dev')}الحفظ</h3><p style="margin:0;font-weight:600">تُحفظ تقاريرك تلقائيًا. إن كنت تستخدم المنصة من رابط موقع المدرسة فهي محفوظة على جهازك فقط؛ استخدم «نسخة احتياطية» من الإعدادات لنقلها إلى جهاز آخر.</p></div>`;
 }
@@ -889,7 +956,16 @@ function vEdit(n,i){
  <div class="tabs"><button class="btn p" data-tab="f">الشواهد والتاريخ</button><button class="btn" data-tab="p">معاينة التقرير</button></div>
  <div class="ed" id="ed" style="--c:${it.c}"><div class="fm">
   <div class="box"><h3 class="step"><b>١</b>تاريخ التنفيذ</h3><div class="f2"><label class="f">التاريخ<input type="date" data-f="date" value="${esc(r.date||'')}"></label><label class="f">يظهر في التقرير<select data-f="dateMode"><option value="">حسب الإعدادات</option><option value="b"${dm==='b'?' selected':''}>هجري وميلادي</option><option value="h"${dm==='h'?' selected':''}>هجري</option><option value="g"${dm==='g'?' selected':''}>ميلادي</option></select></label></div></div>
-  <div class="box"><h3 class="step"><b>٢</b>صور الشواهد</h3><div class="th" id="th"></div><label class="drop">${ic('up')}اضغط لإضافة صور الشواهد<small>حتى 6 صور — تُدرج كما هي دون تعديل</small><input type="file" accept="image/*" multiple id="imgIn"></label></div>
+  <div class="box"><h3 class="step"><b>٢</b>صور الشواهد</h3><div class="th" id="th"></div><label class="drop">${ic('up')}اضغط لإضافة صور الشواهد أو ملف PDF<small>حتى 6 صور — ملف PDF يتحول إلى صور لصفحاته — تُدرج كما هي دون تعديل</small><input type="file" accept="image/*,application/pdf,.pdf" multiple id="imgIn"></label></div>
+  <details class="box"${(n===10||n===5||hasAn(r))?' open':''}><summary>${ic('bars')}بيانات تحليل النتائج — تُضاف صفحةً ثانية للتقرير</summary>
+   <p class="hint" style="margin:0 0 8px">اكتب أرقام اختبارك الفعلية فقط؛ ما تتركه فارغًا لا يظهر في التقرير.</p>
+   <label class="f">اسم الاختبار أو أداة التقويم<input type="text" data-a="name" value="${esc((r.an||{}).name||'')}"></label>
+   <div class="f2" style="margin-top:10px"><label class="f">عدد الطلاب<input type="text" inputmode="decimal" data-a="total" value="${esc((r.an||{}).total||'')}"></label><label class="f">عدد الناجحين<input type="text" inputmode="decimal" data-a="passed" value="${esc((r.an||{}).passed||'')}"></label><label class="f">متوسط الدرجات<input type="text" data-a="avg" value="${esc((r.an||{}).avg||'')}" placeholder="مثال: 15 من 20 أو 78%"></label><label class="f">حد إتقان المهارات (%)<input type="text" inputmode="decimal" data-a="thr" value="${esc((r.an||{}).thr||'')}"></label></div>
+   <label class="f" style="margin-top:10px">توزيع الطلاب على مستويات الأداء (أعداد)</label><div class="lvg">${LVN.map((l,j)=>`<label class="f">${l}<input type="text" inputmode="decimal" data-a="lv${j}" value="${esc(((r.an||{}).lv||[])[j]||'')}"></label>`).join('')}</div>
+   <label class="f" style="margin-top:10px">نسب إتقان المهارات — كل مهارة في سطر: اسم المهارة | النسبة<textarea data-a="sk" rows="4" placeholder="اسم المهارة | 72">${esc((r.an||{}).sk||'')}</textarea></label>
+   <label class="f">مقارنة النتائج عبر الفترات — كل فترة في سطر: الفترة | المتوسط<textarea data-a="cmp" rows="3" placeholder="الاختبار التشخيصي | 61">${esc((r.an||{}).cmp||'')}</textarea></label>
+   <label class="f">قراءة النتائج (اختياري) — كل ملاحظة في سطر<textarea data-a="note" rows="3">${esc((r.an||{}).note||'')}</textarea></label>
+   <div class="acts"><button class="btn d" data-x="clrAn">${ic('trash')}مسح بيانات التحليل</button></div></details>
   <details class="box"><summary>${ic('link')}روابط شواهد إضافية (رمز QR) — اختياري</summary><label class="f">كل رابط في سطر، ويمكن كتابة وصف قبله: الوصف | الرابط<textarea data-f="links" rows="3" placeholder="فيديو الدرس | https://...">${esc(r.links||'')}</textarea></label></details>
   <details class="box"><summary>${ic('pin')}المكان والفئة المستهدفة — اختياري</summary><div class="f2"><label class="f">المكان / الفصل<input type="text" data-f="place" value="${esc(r.place||'')}" placeholder="مثال: الفصل ١/١"></label><label class="f">الفئة المستهدفة<input type="text" data-f="target" value="${esc(r.target||'')}"></label></div></details>
   <details class="box"><summary>${ic('edit')}تصميم التقرير</summary>
@@ -906,8 +982,8 @@ function vEdit(n,i){
  if(window.ResizeObserver){if(vEdit.ro)vEdit.ro.disconnect();vEdit.ro=new ResizeObserver(fitPreview);vEdit.ro.observe($('#pvw'))}
 }
 function rep(){return S.reports[curKey]||(S.reports[curKey]={k:curKey,imgs:[]})}
-function renderPreview(){const p=$('#pvIn');if(!p||!curKey)return;p.innerHTML=reportHTML(curKey);fitPreview()}
-function fitPreview(){const w=$('#pvw'),p=$('#pvIn');if(!w||!p||!p.firstElementChild)return;const sc=w.clientWidth/794;p.style.transform=`scale(${sc})`;const h=p.firstElementChild.offsetHeight;w.style.height=h*sc+'px';const r=S.reports[curKey];$('#pvWarn').textContent=(!r||!r.date?'أضف تاريخ التنفيذ. ':'')+(!hasEv(r)?'أضف صور الشواهد. ':'')+(h>1130?'المحتوى أطول من صفحة A4 وسيُصغَّر قليلًا عند التنزيل؛ يمكنك تقليل الصور أو اختصار النص.':'')}
+function renderPreview(){const p=$('#pvIn');if(!p||!curKey)return;p.innerHTML=pagesFor(curKey).join('<div style="height:24px;background:#d9e1ec"></div>');fitPreview()}
+function fitPreview(){const w=$('#pvw'),p=$('#pvIn');if(!w||!p||!p.firstElementChild)return;const sc=w.clientWidth/794;p.style.transform=`scale(${sc})`;const h=p.firstElementChild.offsetHeight;w.style.height=p.offsetHeight*sc+'px';const r=S.reports[curKey];$('#pvWarn').textContent=(!r||!r.date?'أضف تاريخ التنفيذ. ':'')+(!hasEv(r)?'أضف صور الشواهد. ':'')+(h>1130?'المحتوى أطول من صفحة A4 وسيُصغَّر قليلًا عند التنزيل؛ يمكنك تقليل الصور أو اختصار النص.':'')}
 function renderThumbs(){const t=$('#th');if(!t)return;const m=(S.reports[curKey]||{}).imgs||[];t.innerHTML=m.map((x,j)=>`<div class="tc"><div class="im">${okImg(IMG[x.id])?`<img src="${IMG[x.id]}" alt="">`:''}</div><input type="text" data-cap="${j}" value="${esc(x.cap||'')}" placeholder="وصف الصورة (اختياري)"><div class="ctl"><button data-mv="${j}" data-d="-1" aria-label="تقديم">${ic('back')}</button><button data-rm="${j}" aria-label="حذف" style="color:#b3261e">${ic('trash')}</button><button data-mv="${j}" data-d="1" aria-label="تأخير">${ic('fwd')}</button></div></div>`).join('');t.style.display=m.length?'':'none'}
 function vProfile(){
  curKey=null;const s=st();
@@ -963,6 +1039,7 @@ function refreshLinks(){const a=$('#lk1'),b=$('#lk2');if(a)a.value=personalLink(
 app.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.f&&curKey){rep()[t.dataset.f]=t.value;saveReport(curKey);schedulePv()}
+ else if(t.dataset.a&&curKey){const r=rep(),an=r.an=r.an||{},f=t.dataset.a;if(/^lv\d$/.test(f)){an.lv=an.lv||['','','','',''];an.lv[+f[2]]=t.value}else an[f]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.t&&curKey){rep()[t.dataset.t]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.cap!=null&&curKey){rep().imgs[+t.dataset.cap].cap=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.s){S.settings[t.dataset.s]=t.value;saveSettings();refreshLinks();clearTimeout(window.__ch);window.__ch=setTimeout(renderChrome,400)}
@@ -971,8 +1048,9 @@ app.addEventListener('change',async e=>{
  const t=e.target;
  if(t.dataset.c&&curKey){rep()[t.dataset.c]=t.checked;saveReport(curKey);renderPreview()}
  if(t.dataset.sc){S.settings[t.dataset.sc]=t.checked;saveSettings()}
- if(t.id==='imgIn'&&curKey){const k=curKey,r=rep();r.imgs=r.imgs||[];const files=[...t.files].slice(0,Math.max(0,6-r.imgs.length));if(t.files.length>files.length)toast('الحد الأقصى 6 صور لكل تقرير');t.value='';
-  for(const f of files){try{const d=await compress(f);const id='x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);IMG[id]=d;await persist('i_'+id,{d});r.imgs.push({id,cap:''});if(curKey===k){renderThumbs();renderPreview()}}catch(err){toast('تعذّرت قراءة إحدى الصور')}}
+ if(t.id==='imgIn'&&curKey){const k=curKey,r=rep();r.imgs=r.imgs||[];const files=[...t.files];t.value='';if(r.imgs.length>=6){toast('الحد الأقصى 6 صور لكل تقرير');return}
+  const addD=async d=>{const id='x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);IMG[id]=d;await persist('i_'+id,{d});r.imgs.push({id,cap:''});if(curKey===k){renderThumbs();renderPreview()}};
+  for(const f of files){try{if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){const room=6-r.imgs.length;if(room<=0)break;progress('جارٍ تحويل ملف PDF إلى صور…',.4);const res=await pdfToImages(f,room);closeModal();for(const d of res.imgs)await addD(d);if(res.total>res.imgs.length)toast(`أُضيفت أول ${res.imgs.length} صفحات من الملف (الحد 6 صور لكل تقرير)`,3500)}else{if(r.imgs.length>=6)break;await addD(await compress(f))}}catch(err){closeModal();toast('تعذّرت قراءة أحد الملفات — تحقق من الاتصال بالإنترنت لملفات PDF',3500)}}
   saveReport(k)}
  if(t.dataset.logo){const f=t.files[0];t.value='';if(!f)return;try{let d=await compress(f,420,110000,true);if(d.length>=110000)d=await compress(f,420,110000);S.settings[t.dataset.logo]=d;saveSettings();vProfile();renderChrome()}catch(err){toast('تعذّرت قراءة الصورة')}}
  if(t.id==='restore'){const f=t.files[0];t.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||!j.reports)throw 0;if(!await ask('ستُستبدل بياناتك الحالية بمحتوى النسخة الاحتياطية. هل تريد المتابعة؟','استعادة'))return;progress('جارٍ الاستعادة…',.2);
@@ -997,6 +1075,7 @@ app.addEventListener('click',async e=>{
  else if(x==='item'){const n=+b.dataset.n;exportMany(readyKeys(n),'تقارير '+ITEMS[n-1].t,false)}
  else if(x==='zip'){const n=+b.dataset.n;exportZip(readyKeys(n),'صور تقارير '+ITEMS[n-1].t)}
  else if(x==='all'){exportMany(readyKeys(0),'ملف الإنجاز المهني'+(st().name?' - '+st().name:''),true)}
+ else if(x==='clrAn'&&curKey){if(!await ask('هل تريد مسح بيانات تحليل النتائج لهذا التقرير؟','مسح',1))return;delete rep().an;saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i)}
  else if(x==='resetTxt'&&curKey){const r=rep();TXT.forEach(f=>delete r[f]);saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i);toast('تمت استعادة النص الأصلي')}
  else if(x==='del'){const r=S.reports[curKey];if(!r){toast('لا توجد بيانات لهذا المؤشر');return}if(!await ask('سيتم حذف التاريخ والصور وأي تعديل على نص هذا التقرير. هل تريد المتابعة؟','حذف',1))return;for(const m of r.imgs||[]){persist('i_'+m.id,null);delete IMG[m.id]}delete S.reports[curKey];clearTimeout(saveT[curKey]);await persist('r_'+curKey,null);toast('تم الحذف');route()}
  else if(x==='backup'){try{progress('جارٍ تجهيز النسخة الاحتياطية…',.3);const images={};for(const k in S.reports)for(const m of S.reports[k].imgs||[]){const d=await getImg(m.id);if(d)images[m.id]=d}const blob=new Blob([JSON.stringify({v:2,app:'ach-reports',settings:S.settings,reports:S.reports,images})],{type:'application/json'});const dd=new Date();await save(`نسخة احتياطية - تقارير ملف الإنجاز ${dd.getFullYear()}-${dd.getMonth()+1}-${dd.getDate()}.json`,blob)}catch(err){closeModal();toast('تعذّر إنشاء النسخة')}}
