@@ -366,7 +366,7 @@ main{max-width:none;width:100%;padding:20px max(2.5vw,14px) 30px}
 
 /* ===== v3 report style (pro) ===== */
 .rp.t-pro{padding:0;gap:0;--nv:#0f3172;--nv2:#1e55b0;--gd:#d9a53a}
-.t-pro .phd{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:20px 30px 30px;background:linear-gradient(180deg,#edf3fc,#fff 90%)}
+.t-pro .phd{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:20px 30px 30px;background:linear-gradient(180deg,var(--tn),#fff 90%)}
 .t-pro .mn{font-size:12px;font-weight:700;color:#26324d;line-height:1.6}
 .t-pro .mn b{font-size:13.5px;color:var(--nv);font-weight:800}
 .t-pro .mn img{max-height:62px;max-width:130px}
@@ -378,7 +378,7 @@ main{max-width:none;width:100%;padding:20px max(2.5vw,14px) 30px}
 .t-pro .scb svg{width:30px;height:30px;stroke:var(--nv2);fill:none;stroke-width:1.8;flex:none}
 .t-pro .swo{position:absolute;left:0;right:0;bottom:0;width:100%;height:24px}
 .t-pro .pbd{padding:8px 30px 14px;display:flex;flex-direction:column;gap:11px}
-.t-pro .bn{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;background:linear-gradient(135deg,#f5f8ff,#e8effb);border:1px solid #d7e2f4;border-radius:18px;padding:14px 18px 16px;overflow:hidden}
+.t-pro .bn{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;background:linear-gradient(135deg,var(--tn2),var(--tn));border:1px solid color-mix(in srgb,var(--nv2) 18%,#fff);border-radius:18px;padding:14px 18px 16px;overflow:hidden}
 .t-pro .bn::after{content:"";position:absolute;left:-15%;right:30%;bottom:-46px;height:64px;border-radius:50%;border-top:4px solid var(--gd)}
 .t-pro .bn .md{width:70px;height:70px;border-radius:50%;background:linear-gradient(145deg,var(--c),var(--c4));display:grid;place-items:center;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--gd),0 6px 14px rgba(0,0,0,.15)}
 .t-pro .bn .md svg{width:36px;height:36px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -609,7 +609,7 @@ function txt(k,f){const r=S.reports[k];if(r&&typeof r[f]==='string')return r[f];
 function hasEv(r){return !!(r&&((r.imgs||[]).length||lines(r.links).length))}
 function status(r){if(!r)return 0;const d=!!r.date,e=hasEv(r);return d&&e?2:(d||e?1:0)}
 const STL=['لم يبدأ','ناقص','جاهز'];
-function autoLay(n,i){return ['pro-a','pro-b','pro-c'][(n+i)%3]}
+function autoLay(n,i){return ['pro-a','pro-b','pro-c'][(n+i+seed())%3]}
 function layFor(k){const r=S.reports[k]||{},s=st(),{n,i}=keyParts(k);if(okLay(r.tpl))return r.tpl;if(okLay(s.tpl))return s.tpl;return autoLay(n,i)}
 function colorFor(k){const r=S.reports[k]||{},s=st();if(okCol(r.color))return r.color;return s.colorMode==='fixed'&&okCol(s.color)?s.color:keyParts(k).item.c}
 function modal(html,wide){const o=$('#ov'),b=$('#ovb');b.className='ovb'+(wide?' wide':'');b.onclick=null;b.innerHTML=html;o.hidden=false;return b}
@@ -661,6 +661,17 @@ let qrLoading=false;
 function needQR(){if(window.qrcode||qrLoading)return;qrLoading=true;loadLib(QRURL,'qrcode').then(()=>{if(curKey)renderPreview()}).catch(()=>{qrLoading=false})}
 function hdLines(s){const R=['<b>المملكة العربية السعودية</b>','<span>وزارة التعليم</span>'];if(s.admin)R.push(`<span>${esc(s.admin)}</span>`);if(s.school)R.push(`<span>${esc(s.school)}</span>`);const L=[];if(s.year)L.push(`<span>العام الدراسي: ${esc(s.year)}</span>`);if(s.sem)L.push(`<span>${esc(s.sem)}</span>`);if(s.subject)L.push(`<span>المادة: ${esc(s.subject)}</span>`);return {R,L}}
 function headHTML(s,emb){const {R,L}=hdLines(s);if(okImg(s.logoB))L.push(`<span><img src="${s.logoB}" style="max-height:44px;max-width:110px;margin-top:4px" alt=""></span>`);return `<header class="rh"><div class="rh-r">${R.join('')}</div><div class="rh-c">${okImg(s.logoA)?`<img src="${s.logoA}" alt="">`:`<div class="emb">${emb}</div>`}</div><div class="rh-l">${L.join('')}</div></header>`}
+const THEMES=[
+{n:'كحلي وذهبي',nv:'#0f3172',nv2:'#1e55b0',gd:'#d9a53a'},
+{n:'فيروزي وذهبي',nv:'#0b5457',nv2:'#13878a',gd:'#d9a53a'},
+{n:'عنابي وذهبي',nv:'#5e1626',nv2:'#93283f',gd:'#d6a64a'},
+{n:'أخضر ملكي',nv:'#0f4d2e',nv2:'#1f7d4a',gd:'#c9a13a'},
+{n:'بنفسجي وفضي',nv:'#3a1f6e',nv2:'#5d3aa8',gd:'#a9b4c8'},
+{n:'رمادي وبرتقالي',nv:'#263241',nv2:'#3f5268',gd:'#ec8a1c'},
+{n:'أزرق ملكي وفيروزي',nv:'#14307a',nv2:'#2754c5',gd:'#1fb8a6'},
+{n:'بني وذهبي',nv:'#4a2c17',nv2:'#7a4a28',gd:'#d9a53a'}];
+function seed(){const s=st();const t=(s.name||'')+'|'+(s.school||'');let h=5381;for(const ch of t)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return t==='|'?0:h}
+function theme(){const s=st();const i=parseInt(s.theme,10);return THEMES[i>=0&&i<THEMES.length?i:seed()%THEMES.length]}
 const GR=[['#2a7ff0','#1553b8'],['#3dbb63','#1f8a43'],['#9a6cf7','#6d3fd6'],['#1fc2b8','#0d8f8a'],['#2852b0','#122c6b'],['#f7a823','#e07b06']];
 const PIC=['doc','users','edit','check','chart','target'];
 const CK=c=>`<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="${c}"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -668,7 +679,8 @@ const LAUREL=`<svg class="lr" viewBox="0 0 44 64"><path d="M30 62C12 52 6 32 14 
 function proHTML(k){
  const s=st(),r=S.reports[k]||{},{n,item,ind}=keyParts(k),v=layFor(k).slice(4);
  const c=colorFor(k),title=(txt(k,'title')||'').trim()||ind,ds=(txt(k,'desc')||'').trim();
- const vars=`--c:${c};--c4:${shade(c,.35)};--c2:${mix(c,.86)};--c3:${mix(c,.95)}`;
+ const T=theme(),sd=seed()%6;
+ const vars=`--c:${c};--c4:${shade(c,.35)};--c2:${mix(c,.86)};--c3:${mix(c,.95)};--nv:${T.nv};--nv2:${T.nv2};--gd:${T.gd};--tn:${mix(T.nv2,.92)};--tn2:${mix(T.nv2,.96)}`;
  const {R:HR,L:HL}=hdLines(s);
  const right=`<div class="mn">${okImg(s.logoA)?`<img src="${s.logoA}" alt=""><br>`:''}${HR.slice(okImg(s.logoA)?2:0).filter(x=>!s.school||x.indexOf(esc(s.school))<0).join('<br>')}</div>`;
  const lInfo=HL.map(x=>x.replace(/<\/?span>/g,'')).join('<br>');
@@ -681,8 +693,8 @@ function proHTML(k){
  if(pl)tiles.push(['users',(r.place||'').trim()?'المكان والفئة':'الفئة المستهدفة',pl,'#7c4ddb','#f3eeff','#ddd0f7']);
  const pp=(icn,h,body)=>`<div class="pp"><h4><span>${ic(icn)}</span>${h}</h4><div class="bd">${body}</div></div>`;
  const ck=(a,col)=>`<div class="ck">${a.map(x=>`<div>${CK(col)}<span>${esc(x)}</span></div>`).join('')}</div>`;
- const gt=a=>`<div class="gt" style="grid-template-columns:repeat(${Math.min(4,a.length)},1fr)">${a.map((x,j)=>`<div style="background:linear-gradient(135deg,${GR[j%6][0]},${GR[j%6][1]})">${ic(PIC[j%6])}<span>${esc(x)}</span></div>`).join('')}</div>`;
- const chv=a=>`<div class="chv" style="grid-template-columns:repeat(${a.length},1fr)">${a.map((x,j)=>`<div style="background:linear-gradient(135deg,${GR[(j+3)%6][0]},${GR[(j+3)%6][1]})">${esc(x)}</div>`).join('')}</div>`;
+ const gt=a=>`<div class="gt" style="grid-template-columns:repeat(${Math.min(4,a.length)},1fr)">${a.map((x,j)=>`<div style="background:linear-gradient(135deg,${GR[(j+sd)%6][0]},${GR[(j+sd)%6][1]})">${ic(PIC[j%6])}<span>${esc(x)}</span></div>`).join('')}</div>`;
+ const chv=a=>`<div class="chv" style="grid-template-columns:repeat(${a.length},1fr)">${a.map((x,j)=>`<div style="background:linear-gradient(135deg,${GR[(j+3+sd)%6][0]},${GR[(j+3+sd)%6][1]})">${esc(x)}</div>`).join('')}</div>`;
  const ob=lines(txt(k,'obj')),pr=lines(txt(k,'proc')),im=lines(txt(k,'impact')),rc=lines(txt(k,'rec'));
  const two=(a,b)=>a&&b?`<div class="two">${a}${b}</div>`:(a||'')+(b||'');
  const pO=t=>ob.length?pp('target','الأهداف',t==='gt'?gt(ob):ck(ob,'#20a35a')):'';
@@ -701,11 +713,11 @@ function proHTML(k){
   const q=lk.length?`<div class="qr">${lk.map(x=>`<div class="qri">${qrSvg(x.u)}<span>${esc(x.l||'امسح الرمز لعرض الشاهد')}</span></div>`).join('')}</div>`:'';
   mid+=pp('cam','الشواهد',g+q)}
  const sg=[];if(r.sign??s.sign)sg.push(`<div>المعلم<b>${esc(s.name)}</b><i></i></div>`);if(r.signP??s.signP)sg.push(`<div>مدير المدرسة<b>${esc(s.principal)}</b><i></i></div>`);
- return `<div class="rp t-pro" style="${vars}"><div class="phd">${right}<div class="pill">${itemIc(n)}<span>${esc(item.t)}</span></div>${left}<svg class="swo" viewBox="0 0 794 24" preserveAspectRatio="none"><path d="M0 24V16C220 0 520 30 794 6V24z" fill="#fff"/><path d="M0 15C220 -1 520 29 794 5" stroke="#d9a53a" stroke-width="3" fill="none"/></svg></div>
- <div class="pbd"><div class="bn"><div class="md">${itemIc(n)}</div><div><div class="k">تقرير توثيق مؤشر الأداء</div><h1>${esc(title)}</h1>${ds?`<p>${esc(ds)}</p>`:''}</div>${LAUREL}</div>
+ return `<div class="rp t-pro" style="${vars}"><div class="phd">${right}<div class="pill">${itemIc(n)}<span>${esc(item.t)}</span></div>${left}<svg class="swo" viewBox="0 0 794 24" preserveAspectRatio="none"><path d="M0 24V16C220 0 520 30 794 6V24z" fill="#fff"/><path d="M0 15C220 -1 520 29 794 5" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>
+ <div class="pbd"><div class="bn"><div class="md">${itemIc(n)}</div><div><div class="k">تقرير توثيق مؤشر الأداء</div><h1>${esc(title)}</h1>${ds?`<p>${esc(ds)}</p>`:''}</div>${LAUREL.replace(/#d9a53a|#e3b54e|#cf9a2c/g,T.gd)}</div>
  ${tiles.length?`<div class="tl" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.map(t=>`<div style="--tc:${t[3]};--tg:${t[4]};--tb:${t[5]}">${ic(t[0])}<small>${t[1]}</small><b>${esc(t[2])}</b></div>`).join('')}</div>`:''}
  ${mid}${sg.length?`<div class="sgw" style="${sg.length===1?'grid-template-columns:1fr;width:50%;margin:0 auto':''}">${sg.join('')}</div>`:''}</div>
- <svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="#0f3172"/><path d="M0 14C240 -6 540 32 794 6" stroke="#d9a53a" stroke-width="3" fill="none"/></svg></div>`;
+ <svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="${T.nv}"/><path d="M0 14C240 -6 540 32 794 6" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>`;
 }
 function reportHTML(k){
  if(layFor(k).startsWith('pro-'))return proHTML(k);
@@ -881,6 +893,7 @@ function vProfile(){
  </div><div class="fm">
   <div class="box"><h3>${ic('edit')}التصميم الافتراضي</h3>
    <label class="f">القالب</label><div class="seg" data-gs="tpl"><button data-v="auto"${!okLay(s.tpl)?' class="on"':''}>تلقائي (تصميم مختلف لكل مؤشر)</button>${LAYS.map(t=>`<button data-v="${t[0]}"${s.tpl===t[0]?' class="on"':''}>${t[1]}</button>`).join('')}</div>
+   <label class="f" style="margin-top:12px">طابع التقارير الاحترافية</label><div class="seg" data-gs="theme"><button data-v=""${!(parseInt(s.theme,10)>=0)?' class="on"':''}>تلقائي — خاص بك حسب اسمك</button>${THEMES.map((t,j)=>`<button data-v="${j}"${String(s.theme)===String(j)?' class="on"':''}><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${t.nv};box-shadow:4px 0 0 ${t.gd};margin-inline-end:8px;vertical-align:-2px"></span>${t.n}</button>`).join('')}</div><p class="hint">في الوضع التلقائي يحصل كل معلم على ألوان وترتيب تصاميم مختلف عن زملائه، يُحدَّد من اسمه. طابعك الحالي: «${theme().n}».</p>
    <label class="f" style="margin-top:12px">الألوان</label><div class="seg" data-gs="colorMode"><button data-v="item"${s.colorMode!=='fixed'?' class="on"':''}>لون كل بند</button><button data-v="fixed"${s.colorMode==='fixed'?' class="on"':''}>لون موحّد</button></div>
    <div class="sw" data-gs="color" style="margin-top:8px">${COLORS.map(c=>`<button style="--x:${c}" data-v="${c}"${s.color===c?' class="on"':''} aria-label="لون"></button>`).join('')}</div>
    <label class="f" style="margin-top:12px">صيغة التاريخ</label><div class="seg" data-gs="dateMode"><button data-v="b"${s.dateMode==='b'?' class="on"':''}>هجري وميلادي</button><button data-v="h"${s.dateMode==='h'?' class="on"':''}>هجري</button><button data-v="g"${s.dateMode==='g'?' class="on"':''}>ميلادي</button></div>
@@ -944,7 +957,7 @@ app.addEventListener('click',async e=>{
  const g=b.parentElement&&b.parentElement.dataset.g;
  if(g&&curKey){rep()[g]=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(g==='color')$('.lay').style.setProperty('--c',colorFor(curKey));saveReport(curKey);renderPreview();return}
  const gs=b.parentElement&&b.parentElement.dataset.gs;
- if(gs){S.settings[gs]=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));saveSettings();return}
+ if(gs){S.settings[gs]=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));saveSettings();if(gs==='theme')vProfile();return}
  if(b.dataset.rm!=null&&curKey){const r=rep(),[m]=r.imgs.splice(+b.dataset.rm,1);persist('i_'+m.id,null);delete IMG[m.id];renderThumbs();renderPreview();saveReport(curKey);return}
  if(b.dataset.mv!=null&&curKey){const r=rep(),j=+b.dataset.mv,to=j+ +b.dataset.d;if(to<0||to>=r.imgs.length)return;[r.imgs[j],r.imgs[to]]=[r.imgs[to],r.imgs[j]];renderThumbs();renderPreview();saveReport(curKey);return}
  if(b.dataset.rmlogo){S.settings[b.dataset.rmlogo]='';saveSettings();vProfile();renderChrome();return}
