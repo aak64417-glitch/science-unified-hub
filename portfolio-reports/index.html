@@ -456,6 +456,65 @@ main{max-width:none;width:100%;padding:20px max(2.5vw,14px) 30px}
 .t-pro .sks .ok{background:#ebf8f0;color:#137a3d}.t-pro .sks .no{background:#fdeeee;color:#b4232a}
 .t-pro .sks svg{width:15px;height:15px}
 .rp.an .pbd{gap:13px}
+
+/* ===== v4: fluid one-screen dashboard (matches reference) ===== */
+.shell{grid-template-columns:clamp(84px,7.6vw,112px) minmax(0,1fr)}
+.side{padding-top:clamp(110px,11vw,150px)}
+.side a{font-size:clamp(12.5px,1.05vw,14.5px)}
+.side a svg{width:clamp(24px,2.2vw,30px);height:clamp(24px,2.2vw,30px)}
+.hdr{padding:clamp(8px,1vw,14px) clamp(14px,2vw,30px) clamp(20px,2.2vw,30px);padding-inline-start:clamp(14px,17vw,300px);overflow:hidden;border-bottom-left-radius:0;box-shadow:none;background:linear-gradient(180deg,#fff 0,#f5f9fe 100%)}
+.hdr::after{display:none}
+.hdr .bld{position:absolute;right:0;top:0;height:100%;width:clamp(150px,17vw,300px);pointer-events:none}
+.hdr .wv{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(14px,1.6vw,24px);pointer-events:none}
+.hdr>*{position:relative;z-index:1}
+.hdr>.bld,.hdr>.wv{position:absolute;z-index:0}
+.moe b{font-size:clamp(15px,1.5vw,21px)}
+.moe small{font-size:clamp(10px,.8vw,12px)}
+.tpill{font-size:clamp(15px,1.75vw,24px);padding:clamp(8px,.9vw,12px) clamp(16px,2.2vw,32px);gap:clamp(8px,1vw,14px)}
+.tpill svg{width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px)}
+.usr{gap:clamp(8px,1vw,14px)}
+.usr .me b{font-size:clamp(13px,1.2vw,17px);white-space:nowrap}
+.usr .me small{font-size:clamp(11px,.95vw,13.5px);white-space:nowrap}
+.usr .av{width:clamp(40px,3.8vw,58px);height:clamp(40px,3.8vw,58px)}
+.usr .sch{font-size:clamp(10px,.85vw,12px);max-width:clamp(90px,10vw,160px)}
+main{padding:clamp(12px,1.4vw,20px) clamp(12px,1.8vw,28px) 10px}
+.tops{gap:clamp(10px,1.2vw,16px)}
+.tbox{padding:clamp(10px,1.1vw,16px) clamp(12px,1.4vw,20px);gap:clamp(10px,1.1vw,16px);border-radius:clamp(14px,1.4vw,20px)}
+.tbox b{font-size:clamp(14px,1.35vw,19px)}
+.tbox span{font-size:clamp(11.5px,1vw,14px)}
+.tbox .shd{width:clamp(40px,4vw,60px);height:clamp(40px,4vw,60px)}
+.sendb{min-height:clamp(48px,4.6vw,64px);font-size:clamp(14px,1.3vw,18px)}
+.tbox .sendb span{font-size:clamp(14px,1.3vw,18px)}
+.ring2{width:clamp(70px,7vw,104px);height:clamp(70px,7vw,104px)}
+.ring2 i{width:calc(100% - 22px);height:calc(100% - 22px);font-size:clamp(16px,1.6vw,23px)}
+.cards{gap:clamp(10px,1.2vw,16px);margin-top:clamp(12px,1.4vw,20px)}
+.ic2{min-height:clamp(76px,7vw,104px);gap:clamp(8px,1vw,14px);border-radius:clamp(14px,1.3vw,18px)}
+.ic2 .tab{width:clamp(56px,5.6vw,86px);border-radius:0 clamp(14px,1.3vw,18px) clamp(14px,1.3vw,18px) 0}
+.ic2 .tab b{font-size:clamp(20px,2.2vw,32px)}
+.ic2 .tab svg{width:clamp(22px,2.3vw,34px);height:clamp(22px,2.3vw,34px)}
+.ic2 .bd{padding:clamp(8px,.8vw,12px) 0}
+.ic2 h3{font-size:clamp(13px,1.22vw,17.5px);margin-bottom:clamp(4px,.5vw,8px);line-height:1.3}
+.mt2{font-size:clamp(11px,1vw,14.5px);gap:clamp(6px,.7vw,10px);flex-wrap:nowrap;white-space:nowrap}
+.mt2 svg{width:clamp(13px,1.1vw,17px);height:clamp(13px,1.1vw,17px)}
+.det{margin-inline:auto clamp(8px,1vw,14px);font-size:clamp(10.5px,.92vw,13.5px);padding:clamp(5px,.5vw,8px) clamp(8px,.9vw,14px)}
+.det svg{width:clamp(11px,1vw,15px);height:clamp(11px,1vw,15px)}
+.ftr{padding:clamp(8px,.9vw,12px) clamp(12px,1.8vw,28px);position:relative;overflow:hidden;background:none}
+.ftr .bgw{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.ftr>*{position:relative;z-index:1}
+.ftr .lu{font-size:clamp(11.5px,1vw,14px)}
+.ftr .sl{font-size:clamp(16px,2vw,26px)}
+.ftr .tr{background:var(--card);border-radius:999px 0 0 999px;padding:8px 16px;font-size:clamp(12px,1.05vw,15px)}
+.page{background:radial-gradient(120% 60% at 0 100%,light-dark(#dcefee,#0f2230) 0,transparent 45%)}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.ic2,.cards .ic2:nth-child(10){grid-column:span 2}.cards .ic2:nth-child(11){grid-column:2/span 2}.tops{grid-template-columns:1fr 1fr}.tops .tbox.st{grid-column:1/-1;order:3}}
+@media(max-width:900px){.hdr{padding-inline-start:clamp(14px,2vw,30px)}.hdr .bld{display:none}.ftr .tr{display:none}}
+@media(max-width:640px){.cards .ic2:nth-child(11){grid-column:auto}.mt2{flex-wrap:wrap}}
+.hdr{padding-inline-start:clamp(14px,13.5vw,280px);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.hdr .bld{width:clamp(120px,13.5vw,280px)}
+.tpill{font-size:clamp(14px,1.5vw,23px);padding:clamp(7px,.8vw,12px) clamp(14px,1.8vw,30px)}
+.usr{min-width:0}.usr .me{min-width:0}.usr .me>span:first-child{min-width:0}
+.usr .me b{white-space:normal;line-height:1.25}
+.det{font-size:clamp(10px,.82vw,13px);padding:clamp(4px,.45vw,7px) clamp(7px,.8vw,12px)}
+.ic2 h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -1010,12 +1069,12 @@ function vProfile(){
 }
 function renderChrome(){
  const s=st();
- $('#hdr').innerHTML=`<div class="moe">${okImg(s.logoA)?`<img src="${s.logoA}" alt="">`:`<div><b>وزارة التعليم</b><small>Ministry of Education</small></div>`}</div>
+ $('#hdr').innerHTML=`<svg class="bld" viewBox="0 0 300 130" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="bsk" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#d9ecfb"/><stop offset=".75" stop-color="#eef6fd"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="bfd" x1="1" y1="0" x2="0" y2="0"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="300" height="130" fill="url(#bsk)"/><rect x="120" y="44" width="170" height="70" fill="#f1e2c6"/><rect x="120" y="38" width="170" height="8" fill="#e3cfa8"/><rect x="185" y="26" width="44" height="20" fill="#ecd9b4"/><rect x="200" y="14" width="14" height="14" fill="#e3cfa8"/>${[0,1,2,3,4,5,6,7].map(c=>[0,1,2].map(r=>`<rect x="${128+c*20}" y="${52+r*18}" width="12" height="11" rx="1.5" fill="#7fb2df"/>`).join('')).join('')}<path d="M199 114v-20a8 8 0 0 1 16 0v20z" fill="#8a6a45"/><rect x="0" y="112" width="300" height="18" fill="#bfe3c4"/><path d="M0 116C80 108 180 122 300 112V130H0z" fill="#9fd4ab"/>${[[110,62],[265,70],[150,78]].map(([x,y])=>`<path d="M${x} 116V${y}" stroke="#8b6a3e" stroke-width="3.5" fill="none"/><path d="M${x} ${y}c-12-6-22-2-26 6M${x} ${y}c10-9 22-8 27-1M${x} ${y}c-4-11 2-19 9-21M${x} ${y}c-9-10-19-10-25-6M${x} ${y}c8 2 15 9 16 17" stroke="#2f9a55" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}<rect width="300" height="130" fill="url(#bfd)"/></svg><svg class="wv" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24V14C300 0 650 26 1000 6V24z" fill="var(--bg)"/><path d="M0 13C300 -1 650 25 1000 5" stroke="#19b39b" stroke-width="2.5" fill="none" opacity=".7"/></svg><div class="moe">${okImg(s.logoA)?`<img src="${s.logoA}" alt="">`:`<div><b>وزارة التعليم</b><small>Ministry of Education</small></div>`}</div>
  <div class="tpill">${ic('clip')}<span>منصة إعداد تقارير الأداء الوظيفي<br>للمعلمين</span></div>
  <div class="usr">${(s.school||okImg(s.logoB))?`<div class="sch">${okImg(s.logoB)?`<img src="${s.logoB}" alt="">`:ic('school')}<span>${esc(s.school)}</span></div><span class="dv"></span>`:''}<a class="me" href="#profile"><span><b>${esc(s.name||'بيانات المعلم')}</b><small>${s.subject?'معلم '+esc(s.subject):'اضغط لإدخال بياناتك'}</small></span><span class="av">${ic('user')}</span></a></div><span class="sv" id="sv"></span>`;
  let lu=0;for(const k in S.reports)lu=Math.max(lu,S.reports[k].updatedAt||0);
  let lt='';if(lu){try{lt=new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(lu))}catch(e){}}
- $('#ftr').innerHTML=`<div class="lu">${ic('clock')}${lt?'آخر تحديث: '+lt:'لم تُحفظ تقارير بعد'}</div><div class="sl">معًا .. نحو أداء متميز</div><div class="tr">${ic('trophy')}منصة أداء معلم متميز</div>`;
+ $('#ftr').innerHTML=`<svg class="bgw" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V30C220 0 420 50 620 26S900 10 1000 22V60z" fill="#19b39b" opacity=".14"/><path d="M0 60V42C260 18 520 60 760 36S940 30 1000 34V60z" fill="#1f5fcc" opacity=".12"/></svg><div class="lu">${ic('clock')}${lt?'آخر تحديث: '+lt:'لم تُحفظ تقارير بعد'}</div><div class="sl">معًا .. نحو أداء متميز</div><div class="tr">${ic('trophy')}منصة أداء معلم متميز</div>`;
  setSV();
 }
 function route(){
