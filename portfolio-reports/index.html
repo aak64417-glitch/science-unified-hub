@@ -468,6 +468,17 @@ main{max-width:none;width:100%;padding:20px max(2.5vw,14px) 30px}
 .t-pro .npt.sm{font-size:11.5px}.t-pro .npt.sm td{padding:3px 6px}
 .t-pro .sgw.s3{grid-template-columns:1fr 1fr 1fr}
 .t-pro .sgw.s3>div:nth-child(2){border:1.5px solid #e6d3a3;background:#fffaf0}
+.t-pro .rml{display:grid;gap:8px}
+.t-pro .rml>div{display:grid;grid-template-columns:200px minmax(0,1fr) 62px;gap:10px;align-items:center;font-size:12.5px;font-weight:700;color:#26324d}
+.t-pro .rml .bb{display:grid;gap:3px}
+.t-pro .rml .bb>div{display:grid;grid-template-columns:minmax(0,1fr) 38px;gap:6px;align-items:center}
+.t-pro .rml i{height:11px;background:#eef2f7;border-radius:9px;overflow:hidden;display:block}
+.t-pro .rml i b{display:block;height:100%;border-radius:9px}
+.t-pro .rml em{font-style:normal;font-weight:800;font-size:11.5px;color:#13213f;text-align:left}
+.t-pro .rml .dl{justify-self:end;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;background:#ebf8f0;color:#137a3d}
+.t-pro .rml .dl.dn{background:#fdeeee;color:#b4232a}.t-pro .rml .dl.eq{background:#f1f5fb;color:#3a4763}
+.t-pro .rmlg{display:flex;gap:14px;justify-content:flex-end;font-size:12px;font-weight:800;color:#3a4763;margin-bottom:6px}
+.t-pro .rmlg span{display:inline-flex;align-items:center;gap:5px}.t-pro .rmlg i{width:12px;height:12px;border-radius:4px;display:inline-block}
 .npck{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:4px 0 8px}
 @media(max-width:600px){.npck{grid-template-columns:1fr}}
 .npck label{display:flex;gap:7px;align-items:flex-start;font-size:13.5px;font-weight:600;cursor:pointer}
@@ -728,7 +739,7 @@ function keyParts(k){const [n,i]=k.split('-').map(Number);return {n,i,item:ITEMS
 function defs(n,i){const p=CT[n-1][i].split('§');return {title:ITEMS[n-1].ind[i],desc:p[0],obj:p[1].split('|').join('\n'),proc:p[2].split('|').join('\n'),impact:p[3].split('|').join('\n'),rec:''}}
 const TXT=['title','desc','obj','proc','impact','rec'];
 function txt(k,f){const r=S.reports[k];if(r&&typeof r[f]==='string')return r[f];const {n,i}=keyParts(k);return defs(n,i)[f]}
-function hasEv(r){return !!(r&&((r.imgs||[]).length||lines(r.links).length||hasNp(r)))}
+function hasEv(r){return !!(r&&((r.imgs||[]).length||lines(r.links).length||hasNp(r)||hasRm(r)))}
 function status(r){if(!r)return 0;const d=!!r.date,e=hasEv(r);return d&&e?2:(d||e?1:0)}
 const STL=['لم يبدأ','ناقص','جاهز'];
 function autoLay(n,i){const f=famFor();return f==='pro'?['pro-a','pro-b','pro-c'][(n+i)%3]:f}
@@ -938,6 +949,65 @@ function analysisHTML(k){
  <svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="${T.nv}"/><path d="M0 14C240 -6 540 32 794 6" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>`;
 }
 
+/* ---------- follow-up of corrective actions & re-measurement (before / after) ---------- */
+const RMAC=['حصص علاجية لإعادة شرح المهارات غير المتقنة','أوراق عمل وتدريبات علاجية متدرجة','واجبات وتدريبات على المنصة الإلكترونية','التعلم بالأقران ومجموعات الدعم','استخدام وسائل وتجارب ومحاكاة لتبسيط المفاهيم','تقديم تغذية راجعة فردية للطلاب','التواصل مع أولياء الأمور لمتابعة الطلاب في المنزل'];
+const RMDC=['نقل الطلاب الذين أتقنوا المهارات إلى الخطة الإثرائية','استمرار المعالجة للطلاب الذين لم يتقنوا بعد','تعديل الإجراءات العلاجية للمهارات التي لم تتحسن','إحالة الحالات المتعثرة إلى الموجه الطلابي','إشعار أولياء الأمور بنتائج إعادة القياس','جدولة قياس لاحق للتأكد من ثبات التحسن'];
+const RMTXT={title:'متابعة أثر الإجراءات التصحيحية وإعادة القياس',
+ desc:'متابعة أثر الإجراءات العلاجية المنفذة للطلاب المتعثرين، وإعادة قياس مستواهم بأداة مكافئة، ومقارنة النتائج قبل المعالجة وبعدها لاتخاذ القرارات المناسبة.',
+ obj:'التحقق من فاعلية الإجراءات التصحيحية المنفذة\nإعادة قياس مستوى الطلاب في المهارات المستهدفة\nمقارنة النتائج قبل المعالجة وبعدها\nتحديد الطلاب الذين أتقنوا والذين يحتاجون مزيدًا من الدعم\nاتخاذ قرارات مبنية على نتائج فعلية',
+ proc:'تحديد المهارات غير المتقنة والطلاب المستهدفين من نتائج القياس الأول\nتنفيذ الإجراءات العلاجية المخطط لها\nإعداد أداة إعادة قياس مكافئة وتطبيقها\nرصد النتائج ومقارنتها بنتائج القياس الأول\nاتخاذ القرارات اللازمة ومتابعة تنفيذها',
+ impact:'قياس فعلي لأثر الإجراءات العلاجية\nوضوح مستوى تقدم كل طالب في المهارات المستهدفة\nتوجيه الطلاب إلى الإثراء أو استمرار المعالجة حسب نتائجهم\nتحسين التخطيط للإجراءات العلاجية القادمة',rec:''};
+const p3=t=>lines(t).map(x=>{const c=x.split(/\t|\|/).map(y=>y.trim());return {l:c[0]||'',a:num(c[1]),b:num(c[2]),d:c[3]||''}}).filter(x=>x.l&&(!isNaN(x.a)||!isNaN(x.b)));
+function hasRm(r){const a=r&&r.rm;if(!a)return false;return p3(a.sk).length>0||p3(a.st).length>0||!isNaN(num(a.pre))||!isNaN(num(a.post))}
+function rmPages(k){
+ const s=st(),r=S.reports[k]||{},a=r.rm||{},{item}=keyParts(k),T=theme(),c=colorFor(k);
+ const vars=`--c:${c};--c4:${shade(c,.35)};--c2:${mix(c,.86)};--c3:${mix(c,.95)};--nv:${T.nv};--nv2:${T.nv2};--gd:${T.gd};--tn:${mix(T.nv2,.88)};--tn2:${mix(T.nv2,.96)}`;
+ const {R:HR,L:HL}=hdLines(s);
+ const right=`<div class="mn">${okImg(s.logoA)?`<img src="${s.logoA}" alt=""><br>`:''}${HR.slice(okImg(s.logoA)?2:0).filter(x=>!s.school||x.indexOf(esc(s.school))<0).join('<br>')}</div>`;
+ const lInfo=HL.map(x=>x.replace(/<\/?span>/g,'')).join('<br>');
+ const left=(s.school||lInfo||okImg(s.logoB))?`<div class="scb">${okImg(s.logoB)?`<img src="${s.logoB}" alt="">`:ic('school')}<div>${s.school?`<b>${esc(s.school)}</b>`:''}${lInfo}</div></div>`:'<div></div>';
+ const n1=String(a.n1||'').trim()||'قبل المعالجة',n2=String(a.n2||'').trim()||'بعد المعالجة';
+ const pre=num(a.pre),post=num(a.post),total=num(a.total),m1=num(a.m1),m2=num(a.m2),thr=num(a.thr);
+ const sk=p3(a.sk),stu=p3(a.st),hide=!!a.hide;
+ const tiles=[];
+ if(!isNaN(total))tiles.push(['users','الطلاب المستهدفون',fmtN(total),'#1e6fe0','#eaf2ff','#cfe0fb']);
+ if(!isNaN(pre))tiles.push(['clock','المتوسط '+n1,fmtN(pre)+'%','#e8860c','#fff4e5','#f6dcb5']);
+ if(!isNaN(post))tiles.push(['check','المتوسط '+n2,fmtN(post)+'%','#1f9d55','#ebf8f0','#c7ead4']);
+ if(!isNaN(pre)&&!isNaN(post)){const d=post-pre;tiles.push(['chart','مقدار التحسن',(d>0?'+':'')+fmtN(+d.toFixed(1))+'%','#7c4ddb','#f3eeff','#ddd0f7'])}
+ if(!isNaN(m1)&&!isNaN(m2))tiles.push(['trophy','الطلاب المتقنون','من '+fmtN(m1)+' إلى '+fmtN(m2),'#0d8f8a','#e8f8f7','#bfe9e6']);
+ const pp=(icn,h,body)=>`<div class="pp"><h4><span>${ic(icn)}</span>${h}</h4><div class="bd">${body}</div></div>`;
+ const C1='#f5a524',C2='#20a35a';
+ const dl=(x,y)=>{if(isNaN(x)||isNaN(y))return '<span></span>';const d=+(y-x).toFixed(1);return `<span class="dl${d<0?' dn':d===0?' eq':''}">${d>0?'+':''}${fmtN(d)}</span>`};
+ const bar=(v,col)=>`<div><i><b style="width:${isNaN(v)?0:Math.min(100,Math.max(0,v))}%;background:${col}"></b></i><em>${isNaN(v)?'—':fmtN(v)+'%'}</em></div>`;
+ let skSum='';if(sk.length&&!isNaN(thr)){const b=sk.filter(x=>x.a>=thr).length,f=sk.filter(x=>x.b>=thr).length;skSum=`<div class="sks"><span>حد الإتقان: ${fmtN(thr)}%</span><span class="no">${CK('#f5a524')}متقنة ${esc(n1)}: ${b} من ${sk.length}</span><span class="ok">${CK('#20a35a')}متقنة ${esc(n2)}: ${f} من ${sk.length}</span></div>`}
+ const pSk=sk.length?pp('target','نسب إتقان المهارات قبل المعالجة وبعدها',skSum+`<div class="rmlg"><span><i style="background:${C1}"></i>${esc(n1)}</span><span><i style="background:${C2}"></i>${esc(n2)}</span></div><div class="rml">${sk.slice(0,12).map(x=>`<div><span>${esc(x.l)}</span><div class="bb">${bar(x.a,C1)}${bar(x.b,C2)}</div>${dl(x.a,x.b)}</div>`).join('')}</div>`):'';
+ const stc=v=>/أتقن|متقن|إثراء|تحسن|تحسّن/.test(v)?'ok':/استمرار|لم|متابعة|إحالة|محال/.test(v)?'no':'';
+ const hasD=stu.some(x=>x.d);
+ const table=(list,off,sm)=>`<table class="npt${sm?' sm':''}"><thead><tr><th style="width:34px">م</th><th>${hide?'الطالب':'اسم الطالب'}</th><th>${esc(n1)}</th><th>${esc(n2)}</th><th>الفرق</th>${hasD?'<th>القرار</th>':''}</tr></thead><tbody>${list.map((x,j)=>`<tr><td>${off+j+1}</td><td>${hide?'طالب '+(off+j+1):esc(x.l)}</td><td>${isNaN(x.a)?'':fmtN(x.a)}</td><td>${isNaN(x.b)?'':fmtN(x.b)}</td><td>${(isNaN(x.a)||isNaN(x.b))?'':`<span class="st ${x.b>x.a?'ok':x.b<x.a?'no':''}">${x.b>x.a?'+':''}${fmtN(+(x.b-x.a).toFixed(1))}</span>`}</td>${hasD?`<td>${x.d?`<span class="st ${stc(x.d)}">${esc(x.d)}</span>`:''}</td>`:''}</tr>`).join('')}</tbody></table>`;
+ const ac=[...(a.ac||[]).map(j=>RMAC[j]).filter(Boolean),...lines(a.acx)],dc=[...(a.dc||[]).map(j=>RMDC[j]).filter(Boolean),...lines(a.dcx)],nt=lines(a.note);
+ const pAc=ac.length?pp('check','الإجراءات التصحيحية المنفذة',ckL(ac,'#1e6fe0')):'',pDc=dc.length?pp('target','القرارات بعد إعادة القياس',ckL(dc,'#20a35a')):'';
+ const pNt=nt.length?pp('bulb','قراءة أثر الإجراءات',ckL(nt,T.nv2)):'';
+ const two=(x,y)=>x&&y?`<div class="two">${x}${y}</div>`:(x||'')+(y||'');
+ const dt=fmtDate(r.date,r.dateMode||s.dateMode),sub=[String(a.tool||'').trim(),String(a.cls||'').trim()||(r.place||'').trim(),dt].filter(Boolean).map(esc).join(' — ');
+ const sg=[];if(r.sign??s.sign)sg.push(`<div>المعلم<b>${esc(s.name)}</b><i></i></div>`);if(r.signP??s.signP)sg.push(`<div>مدير المدرسة<b>${esc(s.principal)}</b><i></i></div>`);
+ const sgH=sg.length?`<div class="sgw" style="${sg.length===1?'grid-template-columns:1fr;width:50%;margin:0 auto':''}">${sg.join('')}</div>`:'';
+ const shell=(pill,inner)=>`<div class="rp t-pro an" style="${vars}"><div class="phd">${right}<div class="pill">${ic('chart')}<span>${pill}</span></div>${left}<svg class="swo" viewBox="0 0 794 24" preserveAspectRatio="none"><path d="M0 24V16C220 0 520 30 794 6V24z" fill="#fff"/><path d="M0 15C220 -1 520 29 794 5" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div><div class="pbd">${inner}</div><svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="${T.nv}"/><path d="M0 14C240 -6 540 32 794 6" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>`;
+ const ttl=String(a.title||'').trim()||'متابعة أثر الإجراءات التصحيحية وإعادة القياس';
+ const banner=`<div class="bn"><div class="md">${ic('chart')}</div><div><div class="k">${esc(item.t)}</div><h1>${esc(ttl)}</h1>${sub?`<p>${sub}</p>`:''}</div>${LAUREL.replace(/#d9a53a|#e3b54e|#cf9a2c/g,T.gd)}</div>`;
+ const tl=tiles.length?`<div class="tl" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.map(t=>`<div style="--tc:${t[3]};--tg:${t[4]};--tb:${t[5]}">${ic(t[0])}<small>${esc(t[1])}</small><b style="font-size:${t[2].length>10?15:19}px">${esc(t[2])}</b></div>`).join('')}</div>`:'';
+ const tail=two(pAc,pDc)+pNt+sgH;
+ // page 1: banner, tiles, skills (+ tail if no students); students go to following pages
+ const pages=[];
+ if(!stu.length){pages.push(shell('أثر الإجراءات وإعادة القياس',banner+tl+pSk+tail));return pages}
+ const FIRST=sk.length?(sk.length>6?0:8):14,MORE=30;
+ const first=stu.slice(0,FIRST),rest=stu.slice(FIRST),ch=[];for(let j=0;j<rest.length;j+=MORE)ch.push(rest.slice(j,j+MORE));
+ const tbl=(list,off,sm,h)=>pp('list',h,table(list,off,sm));
+ if(!ch.length){pages.push(shell('أثر الإجراءات وإعادة القياس',banner+tl+pSk+tbl(first,0,false,'نتائج الطلاب قبل المعالجة وبعدها')+tail));return pages}
+ pages.push(shell('أثر الإجراءات وإعادة القياس',banner+tl+pSk+(first.length?tbl(first,0,false,'نتائج الطلاب قبل المعالجة وبعدها'):'')));
+ ch.forEach((x,j)=>{const last=j===ch.length-1,off=FIRST+j*MORE;pages.push(shell('أثر الإجراءات وإعادة القياس — تابع',tbl(x,off,x.length>16,FIRST||j?'نتائج الطلاب قبل المعالجة وبعدها (تابع)':'نتائج الطلاب قبل المعالجة وبعدها')+(last?tail:'')))});
+ return pages;
+}
+
 /* ---------- non-participating students (platform homework & performance tasks) ---------- */
 const NPCZ=['ضعف المتابعة الأسرية','عدم توفر جهاز أو اتصال بالإنترنت في المنزل','صعوبة الدخول إلى المنصة أو نسيان بيانات الدخول','ضعف الدافعية نحو التعلم','انخفاض المستوى التحصيلي وصعوبة المهام','كثرة الغياب','ضعف تنظيم الوقت'];
 const NPAC=['حصر الطلاب غير المشاركين من سجل المنصة','مناقشة الطلاب فرديًا لمعرفة الأسباب','التواصل مع أولياء الأمور','إحالة الحالات المتكررة إلى الموجه الطلابي','إعادة شرح طريقة الدخول إلى المنصة وحل الواجبات','إتاحة وقت أو جهاز في المدرسة لحل الواجبات','تمديد موعد التسليم وتقديم مهام بديلة مناسبة','التعزيز والتحفيز عند الإنجاز','متابعة الإنجاز وإعادة الحصر بعد الإجراءات'];
@@ -987,7 +1057,7 @@ function npPages(k){
  return pages;
 }
 function evPages(k){const r=S.reports[k]||{},T=theme(),{ind}=keyParts(k);return (r.imgs||[]).filter(m=>okImg(IMG[m.id])).map(m=>`<div class="rp evp" style="--nv:${T.nv};--nv2:${T.nv2};--gd:${T.gd}"><div class="evh"><span>${esc((txt(k,'title')||'').trim()||ind)}</span>${(m.cap||'').trim()?`<b>${esc(m.cap)}</b>`:''}</div><div class="ei"><img src="${IMG[m.id]}" alt=""></div></div>`)}
-function pagesFor(k){const r=S.reports[k]||{},p=[reportHTML(k)];if(hasAn(r))p.push(analysisHTML(k));if(hasNp(r))p.push(...npPages(k));if(r.full)p.push(...evPages(k));return p}
+function pagesFor(k){const r=S.reports[k]||{},p=[reportHTML(k)];if(hasAn(r))p.push(analysisHTML(k));if(hasRm(r))p.push(...rmPages(k));if(hasNp(r))p.push(...npPages(k));if(r.full)p.push(...evPages(k));return p}
 async function shotAll(k,ratio){const out=[];for(const h of pagesFor(k))out.push(await shot(h,ratio));return out}
 function stack(cvs){if(cvs.length===1)return cvs[0];const g=24,w=cvs[0].width,h=cvs.reduce((a,c)=>a+c.height,0)+g*(cvs.length-1);const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.fillStyle='#d9e1ec';x.fillRect(0,0,w,h);let y=0;for(const c of cvs){x.drawImage(c,0,y);y+=c.height+g}return o}
 
@@ -1097,6 +1167,24 @@ function vEdit(n,i){
    <label class="f">مقارنة النتائج عبر الفترات — كل فترة في سطر: الفترة | المتوسط<textarea data-a="cmp" rows="3" placeholder="الاختبار التشخيصي | 61">${esc((r.an||{}).cmp||'')}</textarea></label>
    <label class="f">قراءة النتائج (اختياري) — كل ملاحظة في سطر<textarea data-a="note" rows="3">${esc((r.an||{}).note||'')}</textarea></label>
    <div class="acts"><button class="btn d" data-x="clrAn">${ic('trash')}مسح بيانات التحليل</button></div></details>
+  <details class="box"${(hasRm(r)||k==='10-6')?' open':''}><summary>${ic('chart')}تقرير متابعة أثر الإجراءات التصحيحية وإعادة القياس (قبل / بعد) — صفحة إضافية</summary>
+   <p class="hint" style="margin:0 0 8px">متاح في أي بند وأي مؤشر. اكتب نتائجك الفعلية فقط؛ ما تتركه فارغًا لا يظهر في التقرير.</p>
+   <label class="f">عنوان الصفحة<input type="text" data-rm="title" value="${esc((r.rm||{}).title||'')}" placeholder="متابعة أثر الإجراءات التصحيحية وإعادة القياس"></label>
+   <div class="f2" style="margin-top:10px"><label class="f">أداة القياس / الاختبار<input type="text" data-rm="tool" value="${esc((r.rm||{}).tool||'')}" placeholder="مثال: الاختبار التشخيصي وإعادة القياس البعدي"></label><label class="f">الفصل / الفصول<input type="text" data-rm="cls" value="${esc((r.rm||{}).cls||'')}" placeholder="مثال: الفصل ١/٣ والفصل ٢/٣"></label>
+   <label class="f">اسم القياس الأول<input type="text" data-rm="n1" value="${esc((r.rm||{}).n1||'')}" placeholder="قبل المعالجة"></label><label class="f">اسم إعادة القياس<input type="text" data-rm="n2" value="${esc((r.rm||{}).n2||'')}" placeholder="بعد المعالجة"></label>
+   <label class="f">عدد الطلاب المستهدفين<input type="text" inputmode="decimal" data-rm="total" value="${esc((r.rm||{}).total||'')}"></label><label class="f">حد الإتقان (%)<input type="text" inputmode="decimal" data-rm="thr" value="${esc((r.rm||{}).thr||'')}"></label>
+   <label class="f">المتوسط قبل المعالجة (%)<input type="text" inputmode="decimal" data-rm="pre" value="${esc((r.rm||{}).pre||'')}"></label><label class="f">المتوسط بعد المعالجة (%)<input type="text" inputmode="decimal" data-rm="post" value="${esc((r.rm||{}).post||'')}"></label>
+   <label class="f">عدد الطلاب المتقنين قبل<input type="text" inputmode="decimal" data-rm="m1" value="${esc((r.rm||{}).m1||'')}"></label><label class="f">عدد الطلاب المتقنين بعد<input type="text" inputmode="decimal" data-rm="m2" value="${esc((r.rm||{}).m2||'')}"></label></div>
+   <label class="f" style="margin-top:10px">نسب إتقان المهارات — كل مهارة في سطر: المهارة | النسبة قبل | النسبة بعد<textarea data-rm="sk" rows="4" placeholder="اسم المهارة | 45 | 72">${esc((r.rm||{}).sk||'')}</textarea></label>
+   <label class="f">نتائج الطلاب — كل طالب في سطر: الاسم | الدرجة قبل | الدرجة بعد | القرار<textarea data-rm="st" rows="5" placeholder="اسم الطالب | 8 | 15 | أتقن — إثراء">${esc((r.rm||{}).st||'')}</textarea></label>
+   <p class="hint" style="margin:-4px 0 8px">يمكن لصق الأعمدة مباشرة من Excel. جدول الطلاب اختياري.</p>
+   <label class="chk"><input type="checkbox" data-rmc="hide"${(r.rm||{}).hide?' checked':''}>إخفاء أسماء الطلاب في التقرير (طالب ١، طالب ٢…)</label>
+   <label class="f" style="margin-top:10px">الإجراءات التصحيحية المنفذة (اختر ما نفّذته)</label><div class="npck">${RMAC.map((x,j)=>`<label><input type="checkbox" data-rml="ac" data-j="${j}"${((r.rm||{}).ac||[]).includes(j)?' checked':''}>${x}</label>`).join('')}</div>
+   <label class="f">إجراءات أخرى — كل إجراء في سطر<textarea data-rm="acx" rows="2">${esc((r.rm||{}).acx||'')}</textarea></label>
+   <label class="f" style="margin-top:6px">القرارات بعد إعادة القياس (اختر ما اتخذته)</label><div class="npck">${RMDC.map((x,j)=>`<label><input type="checkbox" data-rml="dc" data-j="${j}"${((r.rm||{}).dc||[]).includes(j)?' checked':''}>${x}</label>`).join('')}</div>
+   <label class="f">قرارات أخرى — كل قرار في سطر<textarea data-rm="dcx" rows="2">${esc((r.rm||{}).dcx||'')}</textarea></label>
+   <label class="f" style="margin-top:6px">قراءة أثر الإجراءات (اختياري) — كل ملاحظة في سطر<textarea data-rm="note" rows="3">${esc((r.rm||{}).note||'')}</textarea></label>
+   <div class="acts"><button class="btn" data-x="rmTxt">${ic('doc')}استخدام نص جاهز لهذا التقرير في الصفحة الأولى</button><button class="btn d" data-x="clrRm">${ic('trash')}مسح بيانات إعادة القياس</button></div></details>
   <details class="box"${hasNp(r)?' open':''}><summary>${ic('users')}تقرير الطلاب غير المشاركين في واجبات المنصة والمهام الأدائية — صفحة إضافية</summary>
    <p class="hint" style="margin:0 0 8px">متاح في أي بند وأي مؤشر. اكتب بياناتك الفعلية فقط؛ ما تتركه فارغًا لا يظهر في التقرير.</p>
    <label class="f">عنوان الصفحة<input type="text" data-np="title" value="${esc((r.np||{}).title||'')}" placeholder="حصر الطلاب غير المشاركين في واجبات المنصة والمهام الأدائية"></label>
@@ -1188,6 +1276,7 @@ app.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.f&&curKey){rep()[t.dataset.f]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.a&&curKey){const r=rep(),an=r.an=r.an||{},f=t.dataset.a;if(/^lv\d$/.test(f)){an.lv=an.lv||['','','','',''];an.lv[+f[2]]=t.value}else an[f]=t.value;saveReport(curKey);schedulePv()}
+ else if(t.dataset.rm&&curKey){const r=rep();(r.rm=r.rm||{})[t.dataset.rm]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.np&&curKey){const r=rep();(r.np=r.np||{})[t.dataset.np]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.t&&curKey){rep()[t.dataset.t]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.cap!=null&&curKey){rep().imgs[+t.dataset.cap].cap=t.value;saveReport(curKey);schedulePv()}
@@ -1196,6 +1285,8 @@ app.addEventListener('input',e=>{
 app.addEventListener('change',async e=>{
  const t=e.target;
  if(t.dataset.c&&curKey){rep()[t.dataset.c]=t.checked;saveReport(curKey);renderPreview()}
+ if(t.dataset.rmc&&curKey){const r=rep();(r.rm=r.rm||{})[t.dataset.rmc]=t.checked;saveReport(curKey);renderPreview()}
+ if(t.dataset.rml&&curKey){const r=rep(),o=r.rm=r.rm||{},f=t.dataset.rml,j=+t.dataset.j;let a=(o[f]||[]).filter(x=>x!==j);if(t.checked)a.push(j);o[f]=a.sort((x,y)=>x-y);saveReport(curKey);renderPreview()}
  if(t.dataset.npc&&curKey){const r=rep();(r.np=r.np||{})[t.dataset.npc]=t.checked;saveReport(curKey);renderPreview()}
  if(t.dataset.npl&&curKey){const r=rep(),np=r.np=r.np||{},f=t.dataset.npl,j=+t.dataset.j;let a=(np[f]||[]).filter(x=>x!==j);if(t.checked)a.push(j);np[f]=a.sort((x,y)=>x-y);saveReport(curKey);renderPreview()}
  if(t.dataset.sc){S.settings[t.dataset.sc]=t.checked;saveSettings()}
@@ -1226,6 +1317,8 @@ app.addEventListener('click',async e=>{
  else if(x==='item'){const n=+b.dataset.n;exportMany(readyKeys(n),'تقارير '+ITEMS[n-1].t,false)}
  else if(x==='zip'){const n=+b.dataset.n;exportZip(readyKeys(n),'صور تقارير '+ITEMS[n-1].t)}
  else if(x==='all'){exportMany(readyKeys(0),'ملف الإنجاز المهني'+(st().name?' - '+st().name:''),true)}
+ else if(x==='clrRm'&&curKey){if(!await ask('هل تريد مسح بيانات إعادة القياس لهذا التقرير؟','مسح',1))return;delete rep().rm;saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i)}
+ else if(x==='rmTxt'&&curKey){if(!await ask('سيُستبدل نص الصفحة الأولى لهذا المؤشر بنص جاهز عن متابعة أثر الإجراءات التصحيحية وإعادة القياس، ويمكنك تعديله بعد ذلك. متابعة؟','استبدال'))return;const r=rep();TXT.forEach(f=>r[f]=RMTXT[f]);saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i);toast('تم إدراج النص الجاهز')}
  else if(x==='clrNp'&&curKey){if(!await ask('هل تريد مسح بيانات الطلاب غير المشاركين لهذا التقرير؟','مسح',1))return;delete rep().np;saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i)}
  else if(x==='npTxt'&&curKey){if(!await ask('سيُستبدل نص الصفحة الأولى لهذا المؤشر بنص جاهز عن متابعة الطلاب غير المشاركين، ويمكنك تعديله بعد ذلك. متابعة؟','استبدال'))return;const r=rep();TXT.forEach(f=>r[f]=NPTXT[f]);saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i);toast('تم إدراج النص الجاهز')}
  else if(x==='clrAn'&&curKey){if(!await ask('هل تريد مسح بيانات تحليل النتائج لهذا التقرير؟','مسح',1))return;delete rep().an;saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i)}
