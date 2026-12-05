@@ -456,6 +456,21 @@ main{max-width:none;width:100%;padding:20px max(2.5vw,14px) 30px}
 .t-pro .sks .ok{background:#ebf8f0;color:#137a3d}.t-pro .sks .no{background:#fdeeee;color:#b4232a}
 .t-pro .sks svg{width:15px;height:15px}
 .rp.an .pbd{gap:13px}
+.t-pro .npt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;font-weight:700;color:#26324d}
+.t-pro .npt th{background:var(--tn);color:#13213f;font-weight:800;padding:6px 6px;border-bottom:2px solid var(--nv2);text-align:center}
+.t-pro .npt th:nth-child(2){text-align:right}
+.t-pro .npt td{padding:5px 6px;border-bottom:1px solid #e6ecf4;text-align:center}
+.t-pro .npt td:nth-child(2){text-align:right}
+.t-pro .npt tr:nth-child(even) td{background:var(--tn2)}
+.t-pro .npt .cnt{display:inline-block;min-width:26px;border-radius:999px;padding:1px 8px;background:#fdeeee;color:#b4232a;font-weight:800}
+.t-pro .npt .st{display:inline-block;border-radius:999px;padding:1px 10px;font-size:11.5px;font-weight:800;background:#f1f5fb;color:#3a4763}
+.t-pro .npt .st.ok{background:#ebf8f0;color:#137a3d}.t-pro .npt .st.no{background:#fff4e5;color:#b45309}
+.t-pro .npt.sm{font-size:11.5px}.t-pro .npt.sm td{padding:3px 6px}
+.t-pro .sgw.s3{grid-template-columns:1fr 1fr 1fr}
+.t-pro .sgw.s3>div:nth-child(2){border:1.5px solid #e6d3a3;background:#fffaf0}
+.npck{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:4px 0 8px}
+@media(max-width:600px){.npck{grid-template-columns:1fr}}
+.npck label{display:flex;gap:7px;align-items:flex-start;font-size:13.5px;font-weight:600;cursor:pointer}
 
 /* ===== v4: fluid one-screen dashboard (matches reference) ===== */
 .shell{grid-template-columns:clamp(84px,7.6vw,112px) minmax(0,1fr)}
@@ -713,7 +728,7 @@ function keyParts(k){const [n,i]=k.split('-').map(Number);return {n,i,item:ITEMS
 function defs(n,i){const p=CT[n-1][i].split('§');return {title:ITEMS[n-1].ind[i],desc:p[0],obj:p[1].split('|').join('\n'),proc:p[2].split('|').join('\n'),impact:p[3].split('|').join('\n'),rec:''}}
 const TXT=['title','desc','obj','proc','impact','rec'];
 function txt(k,f){const r=S.reports[k];if(r&&typeof r[f]==='string')return r[f];const {n,i}=keyParts(k);return defs(n,i)[f]}
-function hasEv(r){return !!(r&&((r.imgs||[]).length||lines(r.links).length))}
+function hasEv(r){return !!(r&&((r.imgs||[]).length||lines(r.links).length||hasNp(r)))}
 function status(r){if(!r)return 0;const d=!!r.date,e=hasEv(r);return d&&e?2:(d||e?1:0)}
 const STL=['لم يبدأ','ناقص','جاهز'];
 function autoLay(n,i){const f=famFor();return f==='pro'?['pro-a','pro-b','pro-c'][(n+i)%3]:f}
@@ -922,8 +937,57 @@ function analysisHTML(k){
  ${sg.length?`<div class="sgw" style="${sg.length===1?'grid-template-columns:1fr;width:50%;margin:0 auto':''}">${sg.join('')}</div>`:''}</div>
  <svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="${T.nv}"/><path d="M0 14C240 -6 540 32 794 6" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>`;
 }
+
+/* ---------- non-participating students (platform homework & performance tasks) ---------- */
+const NPCZ=['ضعف المتابعة الأسرية','عدم توفر جهاز أو اتصال بالإنترنت في المنزل','صعوبة الدخول إلى المنصة أو نسيان بيانات الدخول','ضعف الدافعية نحو التعلم','انخفاض المستوى التحصيلي وصعوبة المهام','كثرة الغياب','ضعف تنظيم الوقت'];
+const NPAC=['حصر الطلاب غير المشاركين من سجل المنصة','مناقشة الطلاب فرديًا لمعرفة الأسباب','التواصل مع أولياء الأمور','إحالة الحالات المتكررة إلى الموجه الطلابي','إعادة شرح طريقة الدخول إلى المنصة وحل الواجبات','إتاحة وقت أو جهاز في المدرسة لحل الواجبات','تمديد موعد التسليم وتقديم مهام بديلة مناسبة','التعزيز والتحفيز عند الإنجاز','متابعة الإنجاز وإعادة الحصر بعد الإجراءات'];
+const NPTXT={title:'متابعة الطلاب غير المشاركين في واجبات المنصة والمهام الأدائية',
+ desc:'حصر الطلاب غير المشاركين في حل واجبات المنصة الإلكترونية والمهام الأدائية، وتحليل أسباب عدم المشاركة، وتنفيذ إجراءات علاجية ومتابعتها لرفع نسبة المشاركة والإنجاز.',
+ obj:'حصر الطلاب غير المشاركين في واجبات المنصة والمهام الأدائية بدقة\nتحديد أسباب عدم المشاركة لكل طالب\nتنفيذ إجراءات علاجية مناسبة لكل حالة\nإشراك ولي الأمر والموجه الطلابي في المتابعة\nرفع نسبة مشاركة الطلاب وإنجازهم للواجبات والمهام',
+ proc:'استخراج كشف الواجبات والمهام غير المنجزة من سجل المنصة\nحصر الطلاب غير المشاركين وعدد ما لم ينجزه كل طالب\nمناقشة الطلاب فرديًا وتحديد الأسباب\nالتواصل مع أولياء الأمور وإحالة الحالات المتكررة للموجه الطلابي\nتقديم الدعم والتحفيز ومتابعة الإنجاز ثم إعادة الحصر',
+ impact:'متابعة مستمرة وموثقة لمشاركة الطلاب في الواجبات والمهام\nتعاون أكبر مع أولياء الأمور في متابعة أبنائهم\nمعالجة أسباب عدم المشاركة حسب كل حالة\nتحسن انتظام الطلاب في حل الواجبات والمهام الأدائية',rec:''};
+function npRows(t){return lines(t).map(x=>{const c=x.split(/\t|\|/).map(y=>y.trim());return {nm:c[0]||'',cl:c[1]||'',hw:c[2]||'',tk:c[3]||'',st:c[4]||''}}).filter(r=>r.nm)}
+function hasNp(r){const a=r&&r.np;if(!a)return false;return npRows(a.list).length>0||!isNaN(num(a.cnt))}
+function npPages(k){
+ const s=st(),r=S.reports[k]||{},a=r.np||{},{item}=keyParts(k),T=theme(),c=colorFor(k);
+ const vars=`--c:${c};--c4:${shade(c,.35)};--c2:${mix(c,.86)};--c3:${mix(c,.95)};--nv:${T.nv};--nv2:${T.nv2};--gd:${T.gd};--tn:${mix(T.nv2,.88)};--tn2:${mix(T.nv2,.96)}`;
+ const {R:HR,L:HL}=hdLines(s);
+ const right=`<div class="mn">${okImg(s.logoA)?`<img src="${s.logoA}" alt=""><br>`:''}${HR.slice(okImg(s.logoA)?2:0).filter(x=>!s.school||x.indexOf(esc(s.school))<0).join('<br>')}</div>`;
+ const lInfo=HL.map(x=>x.replace(/<\/?span>/g,'')).join('<br>');
+ const left=(s.school||lInfo||okImg(s.logoB))?`<div class="scb">${okImg(s.logoB)?`<img src="${s.logoB}" alt="">`:ic('school')}<div>${s.school?`<b>${esc(s.school)}</b>`:''}${lInfo}</div></div>`:'<div></div>';
+ const rows=npRows(a.list),hide=!!a.hide;
+ const total=num(a.total),cnt=!isNaN(num(a.cnt))?num(a.cnt):rows.length,after=num(a.after);
+ const tiles=[];
+ if(!isNaN(total))tiles.push(['users','إجمالي الطلاب',fmtN(total),'#1e6fe0','#eaf2ff','#cfe0fb']);
+ if(cnt)tiles.push(['user','غير المشاركين',fmtN(cnt),'#d9480f','#fff1ea','#f8d3c2']);
+ if(!isNaN(total)&&total>0&&cnt<=total){const p=cnt/total*100;tiles.push(['check','نسبة المشاركة',fmtN(+(100-p).toFixed(1))+'%','#1f9d55','#ebf8f0','#c7ead4']);tiles.push(['bars','نسبة غير المشاركين',fmtN(+p.toFixed(1))+'%','#e8860c','#fff4e5','#f6dcb5'])}
+ const tasks=[String(a.hw||'').trim()?'واجبات المنصة: '+String(a.hw).trim():'',String(a.tk||'').trim()?'المهام الأدائية: '+String(a.tk).trim():''].filter(Boolean);
+ if(tasks.length)tiles.push(['clip','المكلَّف بها',tasks.join(' — '),'#7c4ddb','#f3eeff','#ddd0f7']);
+ if(!isNaN(after)&&cnt>0&&after>=0&&after<=cnt)tiles.push(['trophy','انتظموا بعد المتابعة',fmtN(after)+' ('+fmtN(+(after/cnt*100).toFixed(1))+'%)','#0d8f8a','#e8f8f7','#bfe9e6']);
+ const pp=(icn,h,body)=>`<div class="pp"><h4><span>${ic(icn)}</span>${h}</h4><div class="bd">${body}</div></div>`;
+ const hasHw=rows.some(x=>x.hw),hasTk=rows.some(x=>x.tk),hasSt=rows.some(x=>x.st),hasCl=rows.some(x=>x.cl);
+ const stc=v=>/انتظم|أنجز|تحسن|تحسّن|منتظم/.test(v)?'ok':/مستمر|لم|متابعة|محال/.test(v)?'no':'';
+ const cn=v=>!v?'':num(v)===0?`<span class="st">${esc(v)}</span>`:`<span class="cnt">${esc(v)}</span>`;
+ const table=(list,off,sm)=>`<table class="npt${sm?' sm':''}"><thead><tr><th style="width:34px">م</th><th>${hide?'الطالب':'اسم الطالب'}</th>${hasCl?'<th>الفصل</th>':''}${hasHw?'<th>واجبات المنصة غير المنجزة</th>':''}${hasTk?'<th>المهام الأدائية غير المنجزة</th>':''}${hasSt?'<th>الحالة بعد المتابعة</th>':''}</tr></thead><tbody>${list.map((x,j)=>`<tr><td>${off+j+1}</td><td>${hide?'طالب '+(off+j+1):esc(x.nm)}</td>${hasCl?`<td>${esc(x.cl)}</td>`:''}${hasHw?`<td>${cn(x.hw)}</td>`:''}${hasTk?`<td>${cn(x.tk)}</td>`:''}${hasSt?`<td>${x.st?`<span class="st ${stc(x.st)}">${esc(x.st)}</span>`:''}</td>`:''}</tr>`).join('')}</tbody></table>`;
+ const cz=[...(a.cz||[]).map(j=>NPCZ[j]).filter(Boolean),...lines(a.czx)],ac=[...(a.ac||[]).map(j=>NPAC[j]).filter(Boolean),...lines(a.acx)],nt=lines(a.note);
+ const pCz=cz.length?pp('target','أسباب عدم المشاركة',ckL(cz,'#e8860c')):'',pAc=ac.length?pp('check','الإجراءات العلاجية المتخذة',ckL(ac,'#20a35a')):'';
+ const pNt=nt.length?pp('bulb','نتائج المتابعة وإعادة الحصر',ckL(nt,T.nv2)):'';
+ const two=(x,y)=>x&&y?`<div class="two">${x}${y}</div>`:(x||'')+(y||'');
+ const dt=fmtDate(r.date,r.dateMode||s.dateMode),sub=[String(a.name||'').trim(),String(a.cls||'').trim()||(r.place||'').trim(),dt].filter(Boolean).map(esc).join(' — ');
+ const sg=[];if(r.sign??s.sign)sg.push(`<div>المعلم<b>${esc(s.name)}</b><i></i></div>`);if(a.sgC)sg.push(`<div>الموجه الطلابي<b>${esc(a.coun||'')}</b><i></i></div>`);if(r.signP??s.signP)sg.push(`<div>مدير المدرسة<b>${esc(s.principal)}</b><i></i></div>`);
+ const sgH=sg.length?`<div class="sgw${sg.length===3?' s3':''}" style="${sg.length===1?'grid-template-columns:1fr;width:50%;margin:0 auto':''}">${sg.join('')}</div>`:'';
+ const FIRST=(cz.length||ac.length||nt.length)?12:20,MORE=32;
+ const first=rows.slice(0,FIRST),rest=rows.slice(FIRST),chunks=[];for(let j=0;j<rest.length;j+=MORE)chunks.push(rest.slice(j,j+MORE));
+ const shell=(pill,inner)=>`<div class="rp t-pro an" style="${vars}"><div class="phd">${right}<div class="pill">${ic('users')}<span>${pill}</span></div>${left}<svg class="swo" viewBox="0 0 794 24" preserveAspectRatio="none"><path d="M0 24V16C220 0 520 30 794 6V24z" fill="#fff"/><path d="M0 15C220 -1 520 29 794 5" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div><div class="pbd">${inner}</div><svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="${T.nv}"/><path d="M0 14C240 -6 540 32 794 6" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>`;
+ const ttl=String(a.title||'').trim()||'حصر الطلاب غير المشاركين في واجبات المنصة والمهام الأدائية';
+ const banner=`<div class="bn"><div class="md">${ic('users')}</div><div><div class="k">${esc(item.t)}</div><h1>${esc(ttl)}</h1>${sub?`<p>${sub}</p>`:''}</div>${LAUREL.replace(/#d9a53a|#e3b54e|#cf9a2c/g,T.gd)}</div>`;
+ const tl=tiles.length?`<div class="tl" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.map(t=>`<div style="--tc:${t[3]};--tg:${t[4]};--tb:${t[5]}">${ic(t[0])}<small>${t[1]}</small><b style="font-size:${t[2].length>14?13:19}px">${esc(t[2])}</b></div>`).join('')}</div>`:'';
+ const pages=[shell('متابعة غير المشاركين',banner+tl+(first.length?pp('list','كشف الطلاب غير المشاركين',table(first,0)):'')+(chunks.length?'':two(pCz,pAc)+pNt+sgH))];
+ chunks.forEach((ch,j)=>{const last=j===chunks.length-1,off=FIRST+j*MORE;pages.push(shell('متابعة غير المشاركين — تابع',pp('list','كشف الطلاب غير المشاركين (تابع)',table(ch,off,true))+(last?two(pCz,pAc)+pNt+sgH:'')))});
+ return pages;
+}
 function evPages(k){const r=S.reports[k]||{},T=theme(),{ind}=keyParts(k);return (r.imgs||[]).filter(m=>okImg(IMG[m.id])).map(m=>`<div class="rp evp" style="--nv:${T.nv};--nv2:${T.nv2};--gd:${T.gd}"><div class="evh"><span>${esc((txt(k,'title')||'').trim()||ind)}</span>${(m.cap||'').trim()?`<b>${esc(m.cap)}</b>`:''}</div><div class="ei"><img src="${IMG[m.id]}" alt=""></div></div>`)}
-function pagesFor(k){const r=S.reports[k]||{},p=[reportHTML(k)];if(hasAn(r))p.push(analysisHTML(k));if(r.full)p.push(...evPages(k));return p}
+function pagesFor(k){const r=S.reports[k]||{},p=[reportHTML(k)];if(hasAn(r))p.push(analysisHTML(k));if(hasNp(r))p.push(...npPages(k));if(r.full)p.push(...evPages(k));return p}
 async function shotAll(k,ratio){const out=[];for(const h of pagesFor(k))out.push(await shot(h,ratio));return out}
 function stack(cvs){if(cvs.length===1)return cvs[0];const g=24,w=cvs[0].width,h=cvs.reduce((a,c)=>a+c.height,0)+g*(cvs.length-1);const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.fillStyle='#d9e1ec';x.fillRect(0,0,w,h);let y=0;for(const c of cvs){x.drawImage(c,0,y);y+=c.height+g}return o}
 
@@ -1033,6 +1097,23 @@ function vEdit(n,i){
    <label class="f">مقارنة النتائج عبر الفترات — كل فترة في سطر: الفترة | المتوسط<textarea data-a="cmp" rows="3" placeholder="الاختبار التشخيصي | 61">${esc((r.an||{}).cmp||'')}</textarea></label>
    <label class="f">قراءة النتائج (اختياري) — كل ملاحظة في سطر<textarea data-a="note" rows="3">${esc((r.an||{}).note||'')}</textarea></label>
    <div class="acts"><button class="btn d" data-x="clrAn">${ic('trash')}مسح بيانات التحليل</button></div></details>
+  <details class="box"${hasNp(r)?' open':''}><summary>${ic('users')}تقرير الطلاب غير المشاركين في واجبات المنصة والمهام الأدائية — صفحة إضافية</summary>
+   <p class="hint" style="margin:0 0 8px">متاح في أي بند وأي مؤشر. اكتب بياناتك الفعلية فقط؛ ما تتركه فارغًا لا يظهر في التقرير.</p>
+   <label class="f">عنوان الصفحة<input type="text" data-np="title" value="${esc((r.np||{}).title||'')}" placeholder="حصر الطلاب غير المشاركين في واجبات المنصة والمهام الأدائية"></label>
+   <div class="f2" style="margin-top:10px"><label class="f">الفترة أو الواجبات المشمولة<input type="text" data-np="name" value="${esc((r.np||{}).name||'')}" placeholder="مثال: واجبات منصة رحلة عالم العلوم — الفصل الدراسي الأول"></label><label class="f">الفصل / الفصول<input type="text" data-np="cls" value="${esc((r.np||{}).cls||'')}" placeholder="مثال: الفصل ١/١ والفصل ٢/١"></label>
+   <label class="f">إجمالي عدد الطلاب<input type="text" inputmode="decimal" data-np="total" value="${esc((r.np||{}).total||'')}"></label><label class="f">عدد غير المشاركين (يُحسب من الكشف إن تُرك فارغًا)<input type="text" inputmode="decimal" data-np="cnt" value="${esc((r.np||{}).cnt||'')}"></label>
+   <label class="f">عدد واجبات المنصة المكلَّف بها<input type="text" data-np="hw" value="${esc((r.np||{}).hw||'')}"></label><label class="f">عدد المهام الأدائية المكلَّف بها<input type="text" data-np="tk" value="${esc((r.np||{}).tk||'')}"></label></div>
+   <label class="f" style="margin-top:10px">كشف الطلاب — كل طالب في سطر: الاسم | الفصل | واجبات غير منجزة | مهام غير منجزة | الحالة بعد المتابعة<textarea data-np="list" rows="6" placeholder="اسم الطالب | ١/١ | 3 | 1 | انتظم">${esc((r.np||{}).list||'')}</textarea></label>
+   <p class="hint" style="margin:-4px 0 8px">يمكن لصق الأعمدة مباشرة من Excel. الأعمدة الفارغة لا تظهر في الجدول.</p>
+   <label class="chk"><input type="checkbox" data-npc="hide"${(r.np||{}).hide?' checked':''}>إخفاء أسماء الطلاب في التقرير (طالب ١، طالب ٢…)</label>
+   <label class="f" style="margin-top:10px">أسباب عدم المشاركة (اختر ما ينطبق)</label><div class="npck">${NPCZ.map((x,j)=>`<label><input type="checkbox" data-npl="cz" data-j="${j}"${((r.np||{}).cz||[]).includes(j)?' checked':''}>${x}</label>`).join('')}</div>
+   <label class="f">أسباب أخرى — كل سبب في سطر<textarea data-np="czx" rows="2">${esc((r.np||{}).czx||'')}</textarea></label>
+   <label class="f" style="margin-top:6px">الإجراءات العلاجية المتخذة (اختر ما نفّذته)</label><div class="npck">${NPAC.map((x,j)=>`<label><input type="checkbox" data-npl="ac" data-j="${j}"${((r.np||{}).ac||[]).includes(j)?' checked':''}>${x}</label>`).join('')}</div>
+   <label class="f">إجراءات أخرى — كل إجراء في سطر<textarea data-np="acx" rows="2">${esc((r.np||{}).acx||'')}</textarea></label>
+   <div class="f2" style="margin-top:6px"><label class="f">عدد من انتظموا بعد المتابعة (إعادة الحصر)<input type="text" inputmode="decimal" data-np="after" value="${esc((r.np||{}).after||'')}"></label><label class="f">اسم الموجه الطلابي (للتوقيع)<input type="text" data-np="coun" value="${esc((r.np||{}).coun||'')}"></label></div>
+   <label class="chk"><input type="checkbox" data-npc="sgC"${(r.np||{}).sgC?' checked':''}>توقيع الموجه الطلابي</label>
+   <label class="f" style="margin-top:8px">نتائج المتابعة وإعادة الحصر (اختياري) — كل ملاحظة في سطر<textarea data-np="note" rows="3">${esc((r.np||{}).note||'')}</textarea></label>
+   <div class="acts"><button class="btn" data-x="npTxt">${ic('doc')}استخدام نص جاهز لهذا التقرير في الصفحة الأولى</button><button class="btn d" data-x="clrNp">${ic('trash')}مسح بيانات غير المشاركين</button></div></details>
   <details class="box"><summary>${ic('link')}روابط شواهد إضافية (رمز QR) — اختياري</summary><label class="f">كل رابط في سطر، ويمكن كتابة وصف قبله: الوصف | الرابط<textarea data-f="links" rows="3" placeholder="فيديو الدرس | https://...">${esc(r.links||'')}</textarea></label></details>
   <details class="box"><summary>${ic('pin')}المكان والفئة المستهدفة — اختياري</summary><div class="f2"><label class="f">المكان / الفصل<input type="text" data-f="place" value="${esc(r.place||'')}" placeholder="مثال: الفصل ١/١"></label><label class="f">الفئة المستهدفة<input type="text" data-f="target" value="${esc(r.target||'')}"></label></div></details>
   <details class="box"><summary>${ic('edit')}تصميم التقرير</summary>
@@ -1107,6 +1188,7 @@ app.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.f&&curKey){rep()[t.dataset.f]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.a&&curKey){const r=rep(),an=r.an=r.an||{},f=t.dataset.a;if(/^lv\d$/.test(f)){an.lv=an.lv||['','','','',''];an.lv[+f[2]]=t.value}else an[f]=t.value;saveReport(curKey);schedulePv()}
+ else if(t.dataset.np&&curKey){const r=rep();(r.np=r.np||{})[t.dataset.np]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.t&&curKey){rep()[t.dataset.t]=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.cap!=null&&curKey){rep().imgs[+t.dataset.cap].cap=t.value;saveReport(curKey);schedulePv()}
  else if(t.dataset.s){S.settings[t.dataset.s]=t.value;saveSettings();refreshLinks();clearTimeout(window.__ch);window.__ch=setTimeout(renderChrome,400)}
@@ -1114,6 +1196,8 @@ app.addEventListener('input',e=>{
 app.addEventListener('change',async e=>{
  const t=e.target;
  if(t.dataset.c&&curKey){rep()[t.dataset.c]=t.checked;saveReport(curKey);renderPreview()}
+ if(t.dataset.npc&&curKey){const r=rep();(r.np=r.np||{})[t.dataset.npc]=t.checked;saveReport(curKey);renderPreview()}
+ if(t.dataset.npl&&curKey){const r=rep(),np=r.np=r.np||{},f=t.dataset.npl,j=+t.dataset.j;let a=(np[f]||[]).filter(x=>x!==j);if(t.checked)a.push(j);np[f]=a.sort((x,y)=>x-y);saveReport(curKey);renderPreview()}
  if(t.dataset.sc){S.settings[t.dataset.sc]=t.checked;saveSettings()}
  if(t.id==='imgIn'&&curKey){const k=curKey,r=rep();r.imgs=r.imgs||[];const files=[...t.files];t.value='';if(r.imgs.length>=6){toast('الحد الأقصى 6 صور لكل تقرير');return}
   const addD=async d=>{const id='x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);IMG[id]=d;await persist('i_'+id,{d});r.imgs.push({id,cap:''});if(curKey===k){renderThumbs();renderPreview()}};
@@ -1142,6 +1226,8 @@ app.addEventListener('click',async e=>{
  else if(x==='item'){const n=+b.dataset.n;exportMany(readyKeys(n),'تقارير '+ITEMS[n-1].t,false)}
  else if(x==='zip'){const n=+b.dataset.n;exportZip(readyKeys(n),'صور تقارير '+ITEMS[n-1].t)}
  else if(x==='all'){exportMany(readyKeys(0),'ملف الإنجاز المهني'+(st().name?' - '+st().name:''),true)}
+ else if(x==='clrNp'&&curKey){if(!await ask('هل تريد مسح بيانات الطلاب غير المشاركين لهذا التقرير؟','مسح',1))return;delete rep().np;saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i)}
+ else if(x==='npTxt'&&curKey){if(!await ask('سيُستبدل نص الصفحة الأولى لهذا المؤشر بنص جاهز عن متابعة الطلاب غير المشاركين، ويمكنك تعديله بعد ذلك. متابعة؟','استبدال'))return;const r=rep();TXT.forEach(f=>r[f]=NPTXT[f]);saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i);toast('تم إدراج النص الجاهز')}
  else if(x==='clrAn'&&curKey){if(!await ask('هل تريد مسح بيانات تحليل النتائج لهذا التقرير؟','مسح',1))return;delete rep().an;saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i)}
  else if(x==='resetTxt'&&curKey){const r=rep();TXT.forEach(f=>delete r[f]);saveReport(curKey);const {n,i}=keyParts(curKey);vEdit(n,i);toast('تمت استعادة النص الأصلي')}
  else if(x==='del'){const r=S.reports[curKey];if(!r){toast('لا توجد بيانات لهذا المؤشر');return}if(!await ask('سيتم حذف التاريخ والصور وأي تعديل على نص هذا التقرير. هل تريد المتابعة؟','حذف',1))return;for(const m of r.imgs||[]){persist('i_'+m.id,null);delete IMG[m.id]}delete S.reports[curKey];clearTimeout(saveT[curKey]);await persist('r_'+curKey,null);toast('تم الحذف');route()}
