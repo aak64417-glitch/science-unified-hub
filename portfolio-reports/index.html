@@ -515,6 +515,13 @@ main{padding:clamp(12px,1.4vw,20px) clamp(12px,1.8vw,28px) 10px}
 .usr .me b{white-space:normal;line-height:1.25}
 .det{font-size:clamp(10px,.82vw,13px);padding:clamp(4px,.45vw,7px) clamp(7px,.8vw,12px)}
 .ic2 h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.rp.evp{padding:26px 28px;gap:12px;justify-content:flex-start;--nv:#0f3172}
+.evp .evh{background:linear-gradient(90deg,var(--nv),var(--nv2,var(--nv)));color:#fff;border-radius:14px;padding:10px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:3px solid var(--gd,#d9a53a)}
+.evp .evh span{font-size:13px;font-weight:700;opacity:.92}
+.evp .evh b{font-size:15px;font-weight:800}
+.evp .ei{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.evp .ei img{max-width:100%;max-height:1010px;object-fit:contain;border:1px solid #dde5f1;border-radius:8px;box-shadow:0 4px 14px rgba(15,49,114,.1)}
 </style>
 </head>
 <body>
@@ -915,7 +922,8 @@ function analysisHTML(k){
  ${sg.length?`<div class="sgw" style="${sg.length===1?'grid-template-columns:1fr;width:50%;margin:0 auto':''}">${sg.join('')}</div>`:''}</div>
  <svg class="wave" viewBox="0 0 794 34" preserveAspectRatio="none"><path d="M0 34V18C240 -2 540 36 794 10V34z" fill="${T.nv}"/><path d="M0 14C240 -6 540 32 794 6" stroke="${T.gd}" stroke-width="3" fill="none"/></svg></div>`;
 }
-function pagesFor(k){const p=[reportHTML(k)];if(hasAn(S.reports[k]))p.push(analysisHTML(k));return p}
+function evPages(k){const r=S.reports[k]||{},T=theme(),{ind}=keyParts(k);return (r.imgs||[]).filter(m=>okImg(IMG[m.id])).map(m=>`<div class="rp evp" style="--nv:${T.nv};--nv2:${T.nv2};--gd:${T.gd}"><div class="evh"><span>${esc((txt(k,'title')||'').trim()||ind)}</span>${(m.cap||'').trim()?`<b>${esc(m.cap)}</b>`:''}</div><div class="ei"><img src="${IMG[m.id]}" alt=""></div></div>`)}
+function pagesFor(k){const r=S.reports[k]||{},p=[reportHTML(k)];if(hasAn(r))p.push(analysisHTML(k));if(r.full)p.push(...evPages(k));return p}
 async function shotAll(k,ratio){const out=[];for(const h of pagesFor(k))out.push(await shot(h,ratio));return out}
 function stack(cvs){if(cvs.length===1)return cvs[0];const g=24,w=cvs[0].width,h=cvs.reduce((a,c)=>a+c.height,0)+g*(cvs.length-1);const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.fillStyle='#d9e1ec';x.fillRect(0,0,w,h);let y=0;for(const c of cvs){x.drawImage(c,0,y);y+=c.height+g}return o}
 
@@ -1015,7 +1023,7 @@ function vEdit(n,i){
  <div class="tabs"><button class="btn p" data-tab="f">الشواهد والتاريخ</button><button class="btn" data-tab="p">معاينة التقرير</button></div>
  <div class="ed" id="ed" style="--c:${it.c}"><div class="fm">
   <div class="box"><h3 class="step"><b>١</b>تاريخ التنفيذ</h3><div class="f2"><label class="f">التاريخ<input type="date" data-f="date" value="${esc(r.date||'')}"></label><label class="f">يظهر في التقرير<select data-f="dateMode"><option value="">حسب الإعدادات</option><option value="b"${dm==='b'?' selected':''}>هجري وميلادي</option><option value="h"${dm==='h'?' selected':''}>هجري</option><option value="g"${dm==='g'?' selected':''}>ميلادي</option></select></label></div></div>
-  <div class="box"><h3 class="step"><b>٢</b>صور الشواهد</h3><div class="th" id="th"></div><label class="drop">${ic('up')}اضغط لإضافة صور الشواهد أو ملف PDF<small>حتى 6 صور — ملف PDF يتحول إلى صور لصفحاته — تُدرج كما هي دون تعديل</small><input type="file" accept="image/*,application/pdf,.pdf" multiple id="imgIn"></label></div>
+  <div class="box"><h3 class="step"><b>٢</b>صور الشواهد</h3><div class="th" id="th"></div><label class="drop">${ic('up')}اضغط لإضافة صور الشواهد أو ملف PDF<small>حتى 6 صور — ملف PDF يتحول إلى صور لصفحاته — تُدرج كما هي دون تعديل</small><input type="file" accept="image/*,application/pdf,.pdf" multiple id="imgIn"></label><label class="chk" style="margin-top:8px"><input type="checkbox" data-c="full"${r.full?' checked':''}>إرفاق كل شاهد بحجم كامل في صفحة مستقلة بعد التقرير</label></div>
   <details class="box"${(n===10||n===5||hasAn(r))?' open':''}><summary>${ic('bars')}بيانات تحليل النتائج — تُضاف صفحةً ثانية للتقرير</summary>
    <p class="hint" style="margin:0 0 8px">اكتب أرقام اختبارك الفعلية فقط؛ ما تتركه فارغًا لا يظهر في التقرير.</p>
    <label class="f">اسم الاختبار أو أداة التقويم<input type="text" data-a="name" value="${esc((r.an||{}).name||'')}"></label>
