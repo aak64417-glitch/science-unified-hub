@@ -262,6 +262,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
       <button type="button" id="mastersImgBtn" class="btn">🏆 لوحة شرف لكل فصل (صورة)</button>
       <button type="button" id="mastersCertBtn" class="btn">🎖️ شهادات الأوائل (لكل طالب)</button>
       <button type="button" id="mastersTextBtn" class="btn secondary">📝 مشاركة كنص</button>
+      <button type="button" id="mastersCsvBtn" class="btn secondary">📥 تصدير محاولات التكليف (CSV للمراجعة)</button>
     </div>
     <p style="margin:6px 0 10px;color:#5E7384;font-weight:700">مرتبون حسب وقت إنهاء أول محاولة حصل فيها الطالب على الدرجة الكاملة، لا حسب آخر تسليم. الصفوف الحمراء تحتاج تحققًا قبل التكريم.</p>
     <div class="table-wrap"><table><thead><tr>
@@ -1526,8 +1527,24 @@ function shareMastersCertificates(){return mastersBusy('mastersCertBtn',async()=
  for(const g of R.groups)for(let i=0;i<g.list.length;i++){const x=g.list[i];const b=await buildCertificate(x,i,R.title);files.push(new File([b],mastersSafeName('شهادة_'+x.name+'_الفصل_'+g.cls)+'.png',{type:'image/png'}))}
  await shareMastersFiles(files,'شهادات تميّز — أوائل المتقنين');
 })}
+function exportMastersCsv(){
+ renderMasters();
+ const R=window.__mastersReport||{};const title=R.title||'';
+ const rows=filteredRawResults().filter(r=>resultTitle(r)===title)
+  .sort((a,b)=>(new Date(resultTime(a)).getTime()||0)-(new Date(resultTime(b)).getTime()||0));
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const head=['الترتيب الزمني','الفصل','اسم الطالب','الدرجة','عدد الأسئلة','النسبة','كاملة؟','وقت الإنهاء (ISO)','وقت الإنهاء (محلي)','النوع','رقم الإرسال'];
+ const lines=[head.map(q).join(',')];
+ rows.forEach((r,i)=>lines.push([i+1,clsAr(r.className),r.studentName,r.score,r.total,resultPercent(r),mastersIsFull(r)?'نعم':'لا',resultTime(r),mastersExactTime(resultTime(r)),r.type,r.submissionId||''].map(q).join(',')));
+ const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const name='محاولات_'+mastersSafeName(title||'التكليف')+'.csv';
+ const file=new File([blob],name,{type:'text/csv'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
 document.addEventListener('click',e=>{
- if(e.target.closest('#mastersImgBtn'))shareMastersBoards();
+ if(e.target.closest('#mastersCsvBtn'))exportMastersCsv();
+ else if(e.target.closest('#mastersImgBtn'))shareMastersBoards();
  else if(e.target.closest('#mastersCertBtn'))shareMastersCertificates();
  else if(e.target.closest('#mastersTextBtn'))shareMastersText();
 });
