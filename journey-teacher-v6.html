@@ -253,16 +253,17 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
   </div>
   <div id="mastersPanel" style="margin:14px 0;padding:14px;border-radius:18px;background:#FFF8E6;border:2px solid #F2C94C">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
-      <h3 style="margin:0;color:#7A5200">🏆 أوائل المتقنين (١٠٠٪)</h3>
+      <h3 style="margin:0;color:#7A5200">🏆 أوائل المتقنين (١٠٠٪) — الثلاثة الأوائل في كل فصل</h3>
       <small id="mastersInfo" style="color:#7A5200;font-weight:700"></small>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-      <button type="button" id="mastersImgBtn" class="btn">📷 مشاركة التقرير كصورة</button>
-      <button type="button" id="mastersTextBtn" class="btn secondary">📝 مشاركة التقرير كنص</button>
+      <button type="button" id="mastersImgBtn" class="btn">🏆 لوحة شرف لكل فصل (صورة)</button>
+      <button type="button" id="mastersCertBtn" class="btn">🎖️ شهادات الأوائل (لكل طالب)</button>
+      <button type="button" id="mastersTextBtn" class="btn secondary">📝 مشاركة كنص</button>
     </div>
     <p style="margin:6px 0 10px;color:#5E7384;font-weight:700">مرتبون حسب وقت أول محاولة حصل فيها الطالب على ١٠٠٪، لا حسب آخر تسليم.</p>
     <div class="table-wrap"><table><thead><tr>
-      <th>الترتيب</th><th>الطالب</th><th>الفصل</th><th>وقت الحصول على ١٠٠٪</th><th>رقم المحاولة</th><th>إجمالي المحاولات</th>
+      <th>المركز</th><th>الطالب</th><th>وقت الحصول على ١٠٠٪</th><th>رقم المحاولة</th><th>إجمالي المحاولات</th>
     </tr></thead><tbody id="mastersBody"></tbody></table></div>
   </div>
   <div class="note good">يظهر صف واحد لكل طالب في كل درس/تكليف، وتُحسب مؤشرات المحاولات من جميع النتائج المسجلة دون حذف أي محاولة.</div>
@@ -1299,7 +1300,12 @@ function renderResults(){
  $('resultsBody').innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.studentName)}</b></td><td>${esc(r.className)}</td><td>${esc(typeName(r.type))}</td><td>${esc(r.title)}</td><td><b>${r.attempts}</b></td><td>${r.firstPct}%</td><td>${r.lastPct}%</td><td><b>${r.bestPct}%</b></td><td class="${r.improve>0?'improve-pos':r.improve<0?'improve-neg':''}">${r.attempts>1?(r.improve>0?'+':'')+r.improve+'%':'—'}</td><td>${esc(r.level||'—')}</td><td>${esc(fmt(r.lastTime))}</td></tr>`).join('')||'<tr><td colspan="12">لا توجد نتائج مطابقة.</td></tr>';
  try{renderMasters()}catch(e){console.warn('masters',e)}
 }
-function mastersTime(v){const d=new Date(v);if(isNaN(d))return v||'—';try{return d.toLocaleString('ar-SA',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch{return d.toLocaleString()}}
+function mastersTime(v){const d=new Date(v);if(isNaN(d))return v||'—';try{return d.toLocaleString('ar-SA',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return d.toLocaleString()}}
+function mastersDate(v){const d=v?new Date(v):new Date();try{return d.toLocaleDateString('ar-SA',{year:'numeric',month:'long',day:'numeric'})}catch{return d.toLocaleDateString()}}
+const MASTERS_PLACES=['الأول','الثاني','الثالث'];
+function clsAr(c){return String(c||'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}
+const MASTERS_MEDALS=['🥇','🥈','🥉'];
+function mastersClassSort(a,b){const ca=RESULT_CLASS_ORDER[a]??999,cb=RESULT_CLASS_ORDER[b]??999;return ca!==cb?ca-cb:AR_NAME_COLLATOR.compare(String(a),String(b))}
 function renderMasters(){
  const body=$('mastersBody'),info=$('mastersInfo'); if(!body)return;
  let raw=filteredRawResults();
@@ -1312,25 +1318,24 @@ function renderMasters(){
  }else if(info)info.textContent='التكليف: '+title;
  const map=new Map();
  raw.forEach(r=>{const k=String(r.className||'').trim()+'|'+String(r.studentName||'').trim();if(!map.has(k))map.set(k,[]);map.get(k).push(r)});
- const list=[];
+ const byClass=new Map();
  map.forEach(rows=>{
   rows.sort((a,b)=>(new Date(resultTime(a)).getTime()||0)-(new Date(resultTime(b)).getTime()||0));
   const i=rows.findIndex(r=>resultPercent(r)>=100);
   if(i<0)return;
-  const r=rows[i];
-  list.push({name:r.studentName,cls:r.className,time:resultTime(r),t:new Date(resultTime(r)).getTime()||Infinity,attempt:i+1,total:rows.length});
+  const r=rows[i],cls=String(r.className||'').trim();
+  if(!byClass.has(cls))byClass.set(cls,[]);
+  byClass.get(cls).push({name:String(r.studentName||'').trim(),cls,time:resultTime(r),t:new Date(resultTime(r)).getTime()||Infinity,attempt:i+1,total:rows.length});
  });
- list.sort((a,b)=>a.t-b.t);
- window.__mastersReport={title,list};
- const medal=['🥇','🥈','🥉'];
- body.innerHTML=list.map((x,i)=>`<tr${i<3?' style="background:#FFF1C2"':''}><td><b>${medal[i]||''} ${i+1}</b></td><td><b>${esc(x.name)}</b></td><td>${esc(x.cls)}</td><td>${esc(mastersTime(x.time))}</td><td>${x.attempt}</td><td>${x.total}</td></tr>`).join('')||'<tr><td colspan="6">لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.</td></tr>';
+ const groups=[...byClass.keys()].sort(mastersClassSort).map(cls=>({cls,list:byClass.get(cls).sort((a,b)=>a.t-b.t).slice(0,3)}));
+ window.__mastersReport={title,groups};
+ body.innerHTML=groups.map(g=>`<tr><td colspan="5" style="background:#0F8B8D;color:#fff;font-weight:900">الفصل ${esc(clsAr(g.cls))}</td></tr>`+g.list.map((x,i)=>`<tr style="background:#FFF1C2"><td><b>${MASTERS_MEDALS[i]} ${MASTERS_PLACES[i]}</b></td><td><b>${esc(x.name)}</b></td><td>${esc(mastersTime(x.time))}</td><td>${x.attempt}</td><td>${x.total}</td></tr>`).join('')).join('')||'<tr><td colspan="5">لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.</td></tr>';
 }
 function mastersShareText(){
- const R=window.__mastersReport||{list:[]};
- const medal=['🥇','🥈','🥉'];
- const lines=['🏆 *أوائل المتقنين (١٠٠٪)*','🔬 منصة رحلة عالم العلوم — مدرسة أبي الدرداء المتوسطة','📘 التكليف: '+(R.title||'—'),''];
- if(!R.list.length)lines.push('لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.');
- R.list.forEach((x,i)=>lines.push(`${medal[i]||('('+(i+1)+')')} ${x.name} — الفصل ${x.cls} — ${mastersTime(x.time)}`));
+ const R=window.__mastersReport||{groups:[]};
+ const lines=['🏆 *أوائل المتقنين (١٠٠٪) — الثلاثة الأوائل في كل فصل*','🔬 منصة رحلة عالم العلوم — مدرسة أبي الدرداء المتوسطة','📘 التكليف: '+(R.title||'—')];
+ if(!R.groups.length)lines.push('','لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.');
+ R.groups.forEach(g=>{lines.push('','🏫 *الفصل '+clsAr(g.cls)+'*');g.list.forEach((x,i)=>lines.push(`${MASTERS_MEDALS[i]} ${x.name}`))});
  lines.push('','🌟 مبارك للمتميزين، وننتظر البقية في القائمة!');
  return lines.join('\n');
 }
@@ -1340,72 +1345,141 @@ async function shareMastersText(){
  if(navigator.share){try{await navigator.share({title:'أوائل المتقنين',text});return}catch(e){if(e?.name==='AbortError')return}}
  await copyTextSafely(text,'تم نسخ التقرير؛ يمكنك لصقه في واتساب أو تلجرام.');
 }
-function mastersWrap(ctx,text,maxW){
- const words=String(text).split(/\s+/),out=[];let line='';
- words.forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});
- if(line)out.push(line);return out;
+/* ---------- رسم الشهادات بخط الرقعة ---------- */
+const RUQAA='"Aref Ruqaa", "Traditional Arabic", Tahoma, serif';
+let __ruqaaReady=null;
+function loadRuqaa(){
+ if(__ruqaaReady)return __ruqaaReady;
+ __ruqaaReady=(async()=>{
+  try{
+   if(!document.getElementById('ruqaaFontFace')){
+    const st=document.createElement('style');st.id='ruqaaFontFace';
+    st.textContent="@font-face{font-family:'Aref Ruqaa';font-weight:400;src:url('assets/fonts/aref-ruqaa-arabic-400-normal.woff2') format('woff2')}@font-face{font-family:'Aref Ruqaa';font-weight:700;src:url('assets/fonts/aref-ruqaa-arabic-700-normal.woff2') format('woff2')}";
+    document.head.appendChild(st);
+   }
+   await Promise.all([document.fonts.load('700 40px "Aref Ruqaa"','أوائل'),document.fonts.load('400 40px "Aref Ruqaa"','أوائل')]);
+  }catch(e){console.warn('ruqaa font',e)}
+ })();
+ return __ruqaaReady;
 }
-function mastersRoundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-async function buildMastersImage(){
- renderMasters();
- const R=window.__mastersReport||{list:[]};
- const W=1080,P=56,rowH=118,F='Tahoma, Arial, sans-serif';
- const c=document.createElement('canvas'),ctx=c.getContext('2d');
- ctx.font=`bold 34px ${F}`;
- const titleLines=mastersWrap(ctx,'التكليف: '+(R.title||'—'),W-2*P-40);
- const headH=330+titleLines.length*46;
- const rows=Math.max(R.list.length,1);
- const H=headH+rows*rowH+170;
- c.width=W;c.height=H;
- ctx.direction='rtl';ctx.textBaseline='middle';
- let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0F8B8D');g.addColorStop(1,'#0B4F6C');
+function mastersFit(ctx,text,size,maxW,weight=700){let s=size;do{ctx.font=`${weight} ${s}px ${RUQAA}`;if(ctx.measureText(text).width<=maxW)break;s-=2}while(s>18);return s}
+function certFrame(ctx,W,H){
+ const g=ctx.createRadialGradient(W/2,H/2,50,W/2,H/2,Math.max(W,H)*0.75);
+ g.addColorStop(0,'#FFFDF6');g.addColorStop(1,'#F4E9CF');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- ctx.fillStyle='#fff';ctx.textAlign='center';
- ctx.font=`bold 64px ${F}`;ctx.fillText('🏆 أوائل المتقنين',W/2,95);
- ctx.font=`bold 44px ${F}`;ctx.fillStyle='#FFD966';ctx.fillText('الحاصلون على ١٠٠٪',W/2,170);
- ctx.font=`bold 30px ${F}`;ctx.fillStyle='#E3F4F4';ctx.fillText('منصة رحلة عالم العلوم — مدرسة أبي الدرداء المتوسطة',W/2,230);
- ctx.font=`bold 34px ${F}`;ctx.fillStyle='#fff';
- titleLines.forEach((l,i)=>ctx.fillText(l,W/2,290+i*46));
- const medalBg=['#FFD54F','#E0E0E0','#F0B27A'];
- let y=headH;
- if(!R.list.length){
-  ctx.fillStyle='#fff';mastersRoundRect(ctx,P,y,W-2*P,rowH-18,26);ctx.fill();
-  ctx.fillStyle='#16324F';ctx.font=`bold 34px ${F}`;ctx.fillText('لا يوجد طالب حصل على ١٠٠٪ بعد',W/2,y+(rowH-18)/2);
- }
- R.list.forEach((x,i)=>{
-  ctx.fillStyle=i<3?'#FFF8E1':'#FFFFFF';mastersRoundRect(ctx,P,y,W-2*P,rowH-18,26);ctx.fill();
-  const cx=W-P-58,cy=y+(rowH-18)/2;
-  ctx.fillStyle=medalBg[i]||'#0F8B8D';ctx.beginPath();ctx.arc(cx,cy,38,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=i<3?'#5A3E00':'#fff';ctx.textAlign='center';ctx.font=`bold 38px ${F}`;ctx.fillText((i+1).toLocaleString('ar-SA'),cx,cy+2);
-  ctx.textAlign='right';ctx.fillStyle='#16324F';ctx.font=`bold 38px ${F}`;
-  let name=String(x.name||'');while(ctx.measureText(name).width>560&&name.length>3)name=name.slice(0,-1);
-  if(name!==String(x.name||''))name+='…';
-  ctx.fillText(name,W-P-120,cy-18);
-  ctx.font=`bold 26px ${F}`;ctx.fillStyle='#5E7384';
-  ctx.fillText('الفصل '+x.cls+' • '+mastersTime(x.time),W-P-120,cy+26);
-  ctx.textAlign='left';ctx.font=`bold 30px ${F}`;ctx.fillStyle='#0F8B8D';ctx.fillText(i<3?['🥇','🥈','🥉'][i]+' ١٠٠٪':'١٠٠٪',P+28,cy);
-  y+=rowH;
+ ctx.strokeStyle='#0B4F6C';ctx.lineWidth=18;ctx.strokeRect(24,24,W-48,H-48);
+ ctx.strokeStyle='#C9A227';ctx.lineWidth=5;ctx.strokeRect(50,50,W-100,H-100);
+ ctx.lineWidth=2;ctx.strokeRect(64,64,W-128,H-128);
+ [[64,64],[W-64,64],[64,H-64],[W-64,H-64]].forEach(([x,y])=>{
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#C9A227';ctx.fillRect(-20,-20,40,40);
+  ctx.fillStyle='#0B4F6C';ctx.fillRect(-10,-10,20,20);ctx.restore();
  });
- ctx.textAlign='center';ctx.fillStyle='#FFD966';ctx.font=`bold 36px ${F}`;
- ctx.fillText('🌟 مبارك للمتميزين، وننتظر البقية في القائمة!',W/2,H-110);
- ctx.fillStyle='#CFE8EA';ctx.font=`bold 24px ${F}`;
- ctx.fillText('مرتبون حسب وقت أول محاولة حصل فيها الطالب على ١٠٠٪',W/2,H-55);
- return new Promise(r=>c.toBlob(r,'image/png'));
 }
-async function shareMastersImage(){
- const btn=$('mastersImgBtn');const old=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='جاري تجهيز الصورة…'}
- try{
-  const blob=await buildMastersImage();if(!blob)return;
-  const file=new File([blob],'اوائل_المتقنين.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-   try{await navigator.share({files:[file],title:'أوائل المتقنين'});return}catch(e){if(e?.name==='AbortError')return}
-  }
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
- }catch(e){console.warn('masters image',e)}
- finally{if(btn){btn.disabled=false;btn.textContent=old}}
+function certDivider(ctx,cx,y,w){
+ ctx.strokeStyle='#C9A227';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(cx-w/2,y);ctx.lineTo(cx-18,y);ctx.moveTo(cx+18,y);ctx.lineTo(cx+w/2,y);ctx.stroke();
+ ctx.save();ctx.translate(cx,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#C9A227';ctx.fillRect(-9,-9,18,18);ctx.restore();
 }
+function certMedal(ctx,cx,cy,r,i){
+ const cols=[['#F7D774','#C9A227'],['#EDEDED','#9EA4AA'],['#F3C08F','#B9773C']][i];
+ ctx.fillStyle='#0B4F6C';ctx.beginPath();ctx.moveTo(cx-r*0.55,cy);ctx.lineTo(cx-r*0.85,cy+r*1.7);ctx.lineTo(cx-r*0.3,cy+r*1.4);ctx.lineTo(cx,cy+r*1.75);ctx.lineTo(cx+r*0.3,cy+r*1.4);ctx.lineTo(cx+r*0.85,cy+r*1.7);ctx.lineTo(cx+r*0.55,cy);ctx.fill();
+ const g=ctx.createRadialGradient(cx-r/3,cy-r/3,4,cx,cy,r);g.addColorStop(0,cols[0]);g.addColorStop(1,cols[1]);
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,r-10,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle='#3B2A00';ctx.textAlign='center';ctx.font=`700 ${Math.round(r*0.62)}px ${RUQAA}`;ctx.fillText(MASTERS_PLACES[i],cx,cy+4);
+}
+function certHeader(ctx,W){
+ ctx.textAlign='right';ctx.fillStyle='#0B4F6C';ctx.font=`700 26px ${RUQAA}`;
+ ['المملكة العربية السعودية','وزارة التعليم','إدارة تعليم الأحساء','مدرسة أبي الدرداء المتوسطة'].forEach((t,k)=>ctx.fillText(t,W-110,118+k*36));
+ ctx.textAlign='left';ctx.font=`700 26px ${RUQAA}`;
+ ctx.fillText('منصة رحلة عالم العلوم',110,118);ctx.fillText('مادة العلوم',110,154);
+}
+function certSignatures(ctx,W,H){
+ ctx.textAlign='center';ctx.fillStyle='#0B4F6C';
+ const y=H-170;
+ [[W-330,'معلم المادة','علي طاهر البقاشي'],[330,'مدير المدرسة','فوزي محمد الهلال']].forEach(([x,role,name])=>{
+  ctx.font=`700 30px ${RUQAA}`;ctx.fillText(role,x,y);
+  ctx.font=`400 30px ${RUQAA}`;ctx.fillText(name,x,y+46);
+  ctx.strokeStyle='#C9A227';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-130,y+80);ctx.lineTo(x+130,y+80);ctx.stroke();
+ });
+}
+function canvasBlob(c){return new Promise(r=>c.toBlob(r,'image/png'))}
+async function buildClassBoard(g,title){
+ await loadRuqaa();
+ const W=1600,H=1131,c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=W;c.height=H;
+ ctx.direction='rtl';ctx.textBaseline='middle';
+ certFrame(ctx,W,H);certHeader(ctx,W);
+ ctx.textAlign='center';ctx.fillStyle='#B8860B';ctx.font=`700 96px ${RUQAA}`;ctx.fillText('لوحة الشرف',W/2,150);
+ ctx.fillStyle='#0B4F6C';ctx.font=`700 46px ${RUQAA}`;ctx.fillText('الثلاثة الأوائل في الفصل '+clsAr(g.cls),W/2,250);
+ const ts=mastersFit(ctx,'في إتقان تكليف: '+title+' بنسبة ١٠٠٪',36,W-360,400);
+ ctx.fillStyle='#5A4A1E';ctx.font=`400 ${ts}px ${RUQAA}`;ctx.fillText('في إتقان تكليف: '+title+' بنسبة ١٠٠٪',W/2,315);
+ certDivider(ctx,W/2,365,700);
+ const order=[1,0,2],xs=[W/2+440,W/2,W/2-440],ys=[560,520,560];
+ order.forEach((idx,k)=>{
+  const x=g.list[idx];if(!x)return;
+  const cx=xs[k],cy=ys[k];
+  certMedal(ctx,cx,cy,idx===0?88:74,idx);
+  const ny=cy+(idx===0?220:195);
+  const ns=mastersFit(ctx,x.name,idx===0?58:50,400);
+  ctx.fillStyle='#0B4F6C';ctx.font=`700 ${ns}px ${RUQAA}`;ctx.fillText(x.name,cx,ny);
+ });
+ ctx.fillStyle='#B8860B';ctx.font=`700 40px ${RUQAA}`;ctx.fillText('مبارك للمتميزين، وإلى مزيد من التفوق',W/2,H-250);
+ certSignatures(ctx,W,H);
+ ctx.fillStyle='#5A4A1E';ctx.font=`400 24px ${RUQAA}`;ctx.fillText(mastersDate(),W/2,H-95);
+ return canvasBlob(c);
+}
+async function buildCertificate(x,i,title){
+ await loadRuqaa();
+ const W=1600,H=1131,c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=W;c.height=H;
+ ctx.direction='rtl';ctx.textBaseline='middle';
+ certFrame(ctx,W,H);certHeader(ctx,W);
+ ctx.textAlign='center';ctx.fillStyle='#B8860B';ctx.font=`700 104px ${RUQAA}`;ctx.fillText('شهادة تميّز',W/2,160);
+ certDivider(ctx,W/2,250,640);
+ ctx.fillStyle='#3E3420';ctx.font=`400 40px ${RUQAA}`;ctx.fillText('يسرّ معلم العلوم أن يمنح الطالب المتميز',W/2,330);
+ const ns=mastersFit(ctx,x.name,86,W-520);
+ ctx.fillStyle='#0B4F6C';ctx.font=`700 ${ns}px ${RUQAA}`;ctx.fillText(x.name,W/2,430);
+ ctx.fillStyle='#3E3420';ctx.font=`400 40px ${RUQAA}`;
+ ctx.fillText('من الفصل '+clsAr(x.cls)+' هذه الشهادة لحصوله على المركز '+MASTERS_PLACES[i]+' في فصله',W/2,525);
+ const t2='في إتقان تكليف: '+title+' بنسبة ١٠٠٪';
+ const s2=mastersFit(ctx,t2,40,W-520,400);ctx.font=`400 ${s2}px ${RUQAA}`;ctx.fillText(t2,W/2,590);
+ ctx.font=`400 40px ${RUQAA}`;ctx.fillText('ضمن منصة رحلة عالم العلوم، متمنين له دوام التفوق والنجاح',W/2,655);
+ certMedal(ctx,W/2,790,70,i);
+ certSignatures(ctx,W,H);
+ ctx.fillStyle='#5A4A1E';ctx.font=`400 24px ${RUQAA}`;ctx.textAlign='center';ctx.fillText(mastersDate(),W/2,H-95);
+ return canvasBlob(c);
+}
+async function shareMastersFiles(files,title){
+ if(!files.length)return;
+ if(navigator.canShare&&navigator.canShare({files})){
+  try{await navigator.share({files,title});return}catch(e){if(e?.name==='AbortError')return}
+ }
+ for(const f of files){
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);await new Promise(r=>setTimeout(r,400));
+ }
+}
+function mastersSafeName(s){return String(s).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'_')}
+async function mastersBusy(id,fn){
+ const btn=$(id);const old=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='جاري التجهيز…'}
+ try{await fn()}catch(e){console.warn('masters',e)}finally{if(btn){btn.disabled=false;btn.textContent=old}}
+}
+function shareMastersBoards(){return mastersBusy('mastersImgBtn',async()=>{
+ renderMasters();const R=window.__mastersReport||{groups:[]};
+ if(!R.groups.length){await copyTextSafely(mastersShareText(),'لا يوجد طلاب حصلوا على ١٠٠٪ بعد.');return}
+ const files=[];
+ for(const g of R.groups){const b=await buildClassBoard(g,R.title);files.push(new File([b],mastersSafeName('لوحة_الشرف_الفصل_'+g.cls)+'.png',{type:'image/png'}))}
+ await shareMastersFiles(files,'لوحات الشرف — أوائل المتقنين');
+})}
+function shareMastersCertificates(){return mastersBusy('mastersCertBtn',async()=>{
+ renderMasters();const R=window.__mastersReport||{groups:[]};
+ if(!R.groups.length){await copyTextSafely(mastersShareText(),'لا يوجد طلاب حصلوا على ١٠٠٪ بعد.');return}
+ const files=[];
+ for(const g of R.groups)for(let i=0;i<g.list.length;i++){const x=g.list[i];const b=await buildCertificate(x,i,R.title);files.push(new File([b],mastersSafeName('شهادة_'+x.name+'_الفصل_'+g.cls)+'.png',{type:'image/png'}))}
+ await shareMastersFiles(files,'شهادات تميّز — أوائل المتقنين');
+})}
 document.addEventListener('click',e=>{
- if(e.target.closest('#mastersImgBtn'))shareMastersImage();
+ if(e.target.closest('#mastersImgBtn'))shareMastersBoards();
+ else if(e.target.closest('#mastersCertBtn'))shareMastersCertificates();
  else if(e.target.closest('#mastersTextBtn'))shareMastersText();
 });
 function exportCsv(){
