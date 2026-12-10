@@ -257,6 +257,8 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
       <small id="mastersInfo" style="color:#7A5200;font-weight:700"></small>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+      <label style="display:flex;align-items:center;gap:6px;font-weight:800;color:#7A5200">سبب التكريم في الشهادة: المبادرة إلى حل
+        <input id="mastersReason" value="تكليف الفصل الخامس" style="min-width:220px;padding:8px 10px;border-radius:10px;border:1px solid #E2C46A;font:inherit;font-weight:700"></label>
       <button type="button" id="mastersImgBtn" class="btn">🏆 لوحة شرف لكل فصل (صورة)</button>
       <button type="button" id="mastersCertBtn" class="btn">🎖️ شهادات الأوائل (لكل طالب)</button>
       <button type="button" id="mastersTextBtn" class="btn secondary">📝 مشاركة كنص</button>
@@ -1354,10 +1356,10 @@ function loadRuqaa(){
   try{
    if(!document.getElementById('ruqaaFontFace')){
     const st=document.createElement('style');st.id='ruqaaFontFace';
-    st.textContent="@font-face{font-family:'Aref Ruqaa';font-weight:400;src:url('assets/fonts/aref-ruqaa-arabic-400-normal.woff2') format('woff2')}@font-face{font-family:'Aref Ruqaa';font-weight:700;src:url('assets/fonts/aref-ruqaa-arabic-700-normal.woff2') format('woff2')}";
+    st.textContent="@font-face{font-family:'Aref Ruqaa';font-weight:400;src:url('assets/fonts/aref-ruqaa-arabic-400-normal.woff2') format('woff2')}@font-face{font-family:'Aref Ruqaa';font-weight:700;src:url('assets/fonts/aref-ruqaa-arabic-700-normal.woff2') format('woff2')}@font-face{font-family:'Noto Naskh Arabic';font-weight:700;src:url('assets/fonts/noto-naskh-arabic-arabic-700-normal.woff2') format('woff2')}";
     document.head.appendChild(st);
    }
-   await Promise.all([document.fonts.load('700 40px "Aref Ruqaa"','أوائل'),document.fonts.load('400 40px "Aref Ruqaa"','أوائل')]);
+   await Promise.all([document.fonts.load('700 40px "Aref Ruqaa"','أوائل'),document.fonts.load('400 40px "Aref Ruqaa"','أوائل'),document.fonts.load('700 40px "Noto Naskh Arabic"','أوائل')]);
   }catch(e){console.warn('ruqaa font',e)}
  })();
  return __ruqaaReady;
@@ -1428,27 +1430,53 @@ async function buildClassBoard(g,title){
  ctx.fillStyle='#5A4A1E';ctx.font=`400 24px ${RUQAA}`;ctx.fillText(mastersDate(),W/2,H-95);
  return canvasBlob(c);
 }
+const NASKH='"Noto Naskh Arabic", Tahoma, Arial, sans-serif';
+const __certBg={};
+function loadCertBg(i){
+ if(__certBg[i])return __certBg[i];
+ __certBg[i]=new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src='assets/certificates/award-'+(i+1)+'.jpg?v=20261210'});
+ return __certBg[i];
+}
+function certReason(){return (($('mastersReason')&&$('mastersReason').value)||'تكليف الفصل الخامس').trim()}
+function naskhFit(ctx,text,size,maxW){let s=size;do{ctx.font=`700 ${s}px ${NASKH}`;if(ctx.measureText(text).width<=maxW)break;s-=1}while(s>16);return s}
+const CERT_RANK_LINE=['فكان السبّاق الأول بهمّةٍ عالية وعزيمةٍ لا تعرف التأجيل،','فكان في طليعة السبّاقين بهمّةٍ عالية وعزيمةٍ لا تعرف التأجيل،','فكان من نخبة السبّاقين بهمّةٍ عالية وعزيمةٍ لا تعرف التأجيل،'];
 async function buildCertificate(x,i,title){
  await loadRuqaa();
- const W=1600,H=1131,c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=W;c.height=H;
- ctx.direction='rtl';ctx.textBaseline='middle';
- certFrame(ctx,W,H);certHeader(ctx,W);
- ctx.textAlign='center';ctx.fillStyle='#B8860B';ctx.font=`700 96px ${RUQAA}`;ctx.fillText('شهادة شكر وتقدير',W/2,165);
- certDivider(ctx,W/2,250,640);
- ctx.fillStyle='#3E3420';ctx.font=`400 38px ${RUQAA}`;ctx.fillText('يسرّ معلم العلوم أن يتقدّم بالشكر والتقدير للطالب المتميز',W/2,318);
- const ns=mastersFit(ctx,x.name,84,W-520);
- ctx.fillStyle='#0B4F6C';ctx.font=`700 ${ns}px ${RUQAA}`;ctx.fillText(x.name,W/2,412);
- ctx.fillStyle='#B8860B';ctx.font=`700 38px ${RUQAA}`;
- ctx.fillText('الفصل '+clsAr(x.cls)+' — صاحب المركز '+MASTERS_PLACES[i]+' في فصله',W/2,495);
- ctx.fillStyle='#3E3420';
- const t1='تقديرًا لمبادرته وسبقه إلى حل أسئلة تكليف «'+title+'»';
- const s1=mastersFit(ctx,t1,38,W-480,400);ctx.font=`400 ${s1}px ${RUQAA}`;ctx.fillText(t1,W/2,565);
- ctx.font=`400 38px ${RUQAA}`;
- ctx.fillText('في منصة رحلة عالم العلوم، وحصوله على الدرجة الكاملة ١٠٠٪',W/2,628);
- ctx.fillText('سائلين الله له دوام التفوق والنجاح',W/2,691);
- certMedal(ctx,W/2,815,66,i);
- certSignatures(ctx,W,H);
- ctx.fillStyle='#5A4A1E';ctx.font=`400 24px ${RUQAA}`;ctx.textAlign='center';ctx.fillText(mastersDate(),W/2,H-95);
+ const bg=await loadCertBg(i);
+ const W=1536,H=1024,c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=W;c.height=H;
+ ctx.drawImage(bg,0,0,W,H);
+ ctx.direction='rtl';ctx.textBaseline='middle';ctx.textAlign='center';
+ const NAVY='#0B2D5B',CX=770,MAXW=780;
+ // رقم الميدالية
+ const medal=[['#FFF0B8','#8A5A10'],['#FFFFFF','#5F656B'],['#F6C9A0','#6B3517']][i];
+ ctx.save();ctx.font=`700 150px Georgia, "Times New Roman", serif`;
+ const mg=ctx.createLinearGradient(0,300,0,450);mg.addColorStop(0,medal[0]);mg.addColorStop(1,medal[1]);
+ ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowOffsetX=3;ctx.shadowOffsetY=4;ctx.shadowBlur=6;
+ ctx.fillStyle=mg;ctx.direction='ltr';ctx.fillText(String(i+1),197,380);
+ ctx.shadowColor='transparent';ctx.lineWidth=2;ctx.strokeStyle=medal[1];ctx.strokeText(String(i+1),197,380);ctx.restore();
+ ctx.direction='rtl';ctx.textAlign='center';
+ // السطر الافتتاحي
+ let t='يسرّ معلم العلوم أن يمنح هذه الشهادة للطالب المتميز';
+ ctx.fillStyle=NAVY;ctx.font=`700 ${naskhFit(ctx,t,34,MAXW)}px ${NASKH}`;ctx.fillText(t,CX,306);
+ // الاسم
+ const ns=mastersFit(ctx,x.name,62,640);ctx.fillStyle=NAVY;ctx.font=`700 ${ns}px ${RUQAA}`;ctx.fillText(x.name,CX,396);
+ // الفصل
+ t='لحصوله في الفصل '+clsAr(x.cls)+' على';
+ ctx.fillStyle=NAVY;ctx.font=`700 30px ${NASKH}`;ctx.fillText(t,CX,476);
+ // المركز داخل اللافتة
+ t='المركز '+MASTERS_PLACES[i];
+ ctx.save();ctx.font=`700 ${naskhFit(ctx,t,76,600)}px ${NASKH}`;
+ const gg=ctx.createLinearGradient(0,560,0,645);gg.addColorStop(0,'#FFF3C4');gg.addColorStop(.5,'#F2C14E');gg.addColorStop(1,'#B9811A');
+ ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowOffsetY=3;ctx.shadowBlur=6;ctx.fillStyle=gg;ctx.fillText(t,CX,598);ctx.restore();
+ // السبب
+ t='لمبادرته وسبقه إلى حل '+certReason();
+ ctx.fillStyle='#B07A12';ctx.font=`700 ${naskhFit(ctx,t,40,MAXW)}px ${NASKH}`;ctx.fillText(t,CX,706);
+ t='وإتقانه أسئلته بنسبة ١٠٠٪ في منصة رحلة عالم العلوم';
+ ctx.fillStyle=NAVY;ctx.font=`700 ${naskhFit(ctx,t,33,MAXW)}px ${NASKH}`;ctx.fillText(t,CX,756);
+ t=CERT_RANK_LINE[i];
+ ctx.font=`700 ${naskhFit(ctx,t,30,MAXW)}px ${NASKH}`;ctx.fillText(t,CX,803);
+ t='مع خالص التقدير والتهنئة، متمنين له مزيدًا من التألق والتميّز.';
+ ctx.font=`700 ${naskhFit(ctx,t,30,MAXW)}px ${NASKH}`;ctx.fillText(t,CX,846);
  return canvasBlob(c);
 }
 async function shareMastersFiles(files,title){
