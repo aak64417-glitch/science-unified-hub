@@ -251,6 +251,16 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
     <div class="results-kpi"><span>متوسط التكرار</span><b id="rRepeat">0</b></div>
     <div class="results-kpi"><span>متوسط التحسن</span><b id="rImprove">0%</b></div>
   </div>
+  <div id="mastersPanel" style="margin:14px 0;padding:14px;border-radius:18px;background:#FFF8E6;border:2px solid #F2C94C">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+      <h3 style="margin:0;color:#7A5200">🏆 أوائل المتقنين (١٠٠٪)</h3>
+      <small id="mastersInfo" style="color:#7A5200;font-weight:700"></small>
+    </div>
+    <p style="margin:6px 0 10px;color:#5E7384;font-weight:700">مرتبون حسب وقت أول محاولة حصل فيها الطالب على ١٠٠٪، لا حسب آخر تسليم.</p>
+    <div class="table-wrap"><table><thead><tr>
+      <th>الترتيب</th><th>الطالب</th><th>الفصل</th><th>وقت الحصول على ١٠٠٪</th><th>رقم المحاولة</th><th>إجمالي المحاولات</th>
+    </tr></thead><tbody id="mastersBody"></tbody></table></div>
+  </div>
   <div class="note good">يظهر صف واحد لكل طالب في كل درس/تكليف، وتُحسب مؤشرات المحاولات من جميع النتائج المسجلة دون حذف أي محاولة.</div>
   <div class="table-wrap"><table><thead><tr>
     <th>#</th><th>الطالب</th><th>الفصل</th><th>النوع</th><th>الدرس / التكليف</th><th>المحاولات</th><th>أول نتيجة</th><th>آخر نتيجة</th><th>أفضل نتيجة</th><th>التحسن</th><th>آخر مستوى</th><th>آخر تسليم</th>
@@ -1283,6 +1293,32 @@ function renderResults(){
  if($('rRepeat'))$('rRepeat').textContent=repeat.toFixed(1);
  if($('rImprove'))$('rImprove').textContent=(avgImp>0?'+':'')+avgImp+'%';
  $('resultsBody').innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.studentName)}</b></td><td>${esc(r.className)}</td><td>${esc(typeName(r.type))}</td><td>${esc(r.title)}</td><td><b>${r.attempts}</b></td><td>${r.firstPct}%</td><td>${r.lastPct}%</td><td><b>${r.bestPct}%</b></td><td class="${r.improve>0?'improve-pos':r.improve<0?'improve-neg':''}">${r.attempts>1?(r.improve>0?'+':'')+r.improve+'%':'—'}</td><td>${esc(r.level||'—')}</td><td>${esc(fmt(r.lastTime))}</td></tr>`).join('')||'<tr><td colspan="12">لا توجد نتائج مطابقة.</td></tr>';
+ try{renderMasters()}catch(e){console.warn('masters',e)}
+}
+function mastersTime(v){const d=new Date(v);if(isNaN(d))return v||'—';try{return d.toLocaleString('ar-SA',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch{return d.toLocaleString()}}
+function renderMasters(){
+ const body=$('mastersBody'),info=$('mastersInfo'); if(!body)return;
+ let raw=filteredRawResults();
+ let title=$('resultTaskFilter')?.value||'';
+ if(!title){
+  const latest=[...raw].sort((a,b)=>(new Date(resultTime(b)).getTime()||0)-(new Date(resultTime(a)).getTime()||0))[0];
+  title=latest?resultTitle(latest):'';
+  raw=raw.filter(r=>resultTitle(r)===title);
+  if(info)info.textContent=title?('يعرض آخر تكليف: '+title+' — لاختيار تكليف آخر استخدم فلتر الدرس/التكليف'):'';
+ }else if(info)info.textContent='التكليف: '+title;
+ const map=new Map();
+ raw.forEach(r=>{const k=String(r.className||'').trim()+'|'+String(r.studentName||'').trim();if(!map.has(k))map.set(k,[]);map.get(k).push(r)});
+ const list=[];
+ map.forEach(rows=>{
+  rows.sort((a,b)=>(new Date(resultTime(a)).getTime()||0)-(new Date(resultTime(b)).getTime()||0));
+  const i=rows.findIndex(r=>resultPercent(r)>=100);
+  if(i<0)return;
+  const r=rows[i];
+  list.push({name:r.studentName,cls:r.className,time:resultTime(r),t:new Date(resultTime(r)).getTime()||Infinity,attempt:i+1,total:rows.length});
+ });
+ list.sort((a,b)=>a.t-b.t);
+ const medal=['🥇','🥈','🥉'];
+ body.innerHTML=list.map((x,i)=>`<tr${i<3?' style="background:#FFF1C2"':''}><td><b>${medal[i]||''} ${i+1}</b></td><td><b>${esc(x.name)}</b></td><td>${esc(x.cls)}</td><td>${esc(mastersTime(x.time))}</td><td>${x.attempt}</td><td>${x.total}</td></tr>`).join('')||'<tr><td colspan="6">لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.</td></tr>';
 }
 function exportCsv(){
  const rows=aggregateResults();
