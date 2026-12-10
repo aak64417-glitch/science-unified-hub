@@ -261,6 +261,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
         <input id="mastersReason" value="تكليف الفصل الخامس" style="min-width:220px;padding:8px 10px;border-radius:10px;border:1px solid #E2C46A;font:inherit;font-weight:700"></label>
       <button type="button" id="mastersImgBtn" class="btn">🏆 لوحة شرف لكل فصل (صورة)</button>
       <button type="button" id="mastersCertBtn" class="btn">🎖️ شهادات الأوائل (لكل طالب)</button>
+      <button type="button" id="mastersPrintBtn" class="btn">🖨️ طباعة الشهادات A4</button>
       <button type="button" id="mastersTextBtn" class="btn secondary">📝 مشاركة كنص</button>
       <button type="button" id="mastersCsvBtn" class="btn secondary">📥 تصدير محاولات التكليف (CSV للمراجعة)</button>
     </div>
@@ -1453,16 +1454,17 @@ const NASKH='"Noto Naskh Arabic", Tahoma, Arial, sans-serif';
 const __certBg={};
 function loadCertBg(i){
  if(__certBg[i])return __certBg[i];
- __certBg[i]=new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src='assets/certificates/award-'+(i+1)+'.jpg?v=20261210'});
+ __certBg[i]=new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src='assets/certificates/award-'+(i+1)+'.jpg?v=20261210b'});
  return __certBg[i];
 }
 function certReason(){return (($('mastersReason')&&$('mastersReason').value)||'تكليف الفصل الخامس').trim()}
 function naskhFit(ctx,text,size,maxW){let s=size;do{ctx.font=`700 ${s}px ${NASKH}`;if(ctx.measureText(text).width<=maxW)break;s-=1}while(s>16);return s}
 const CERT_RANK_LINE=['فكان السبّاق الأول بهمّةٍ عالية وعزيمةٍ لا تعرف التأجيل،','فكان في طليعة السبّاقين بهمّةٍ عالية وعزيمةٍ لا تعرف التأجيل،','فكان من نخبة السبّاقين بهمّةٍ عالية وعزيمةٍ لا تعرف التأجيل،'];
-async function buildCertificate(x,i,title){
+async function buildCertificate(x,i,title,scale=1,asCanvas=false){
  await loadRuqaa();
  const bg=await loadCertBg(i);
- const W=1536,H=1024,c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=W;c.height=H;
+ const W=1536,H=1024,c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=W*scale;c.height=H*scale;
+ ctx.imageSmoothingQuality='high';ctx.scale(scale,scale);
  ctx.drawImage(bg,0,0,W,H);
  ctx.direction='rtl';ctx.textBaseline='middle';ctx.textAlign='center';
  const NAVY='#0B2D5B',CX=770,MAXW=780;
@@ -1496,7 +1498,10 @@ async function buildCertificate(x,i,title){
  ctx.font=`700 ${naskhFit(ctx,t,30,MAXW)}px ${NASKH}`;ctx.fillText(t,CX,803);
  t='مع خالص التقدير والتهنئة، متمنين له مزيدًا من التألق والتميّز.';
  ctx.font=`700 ${naskhFit(ctx,t,30,MAXW)}px ${NASKH}`;ctx.fillText(t,CX,846);
- return canvasBlob(c);
+ // مكان توقيع مدير المدرسة وختمه
+ ctx.fillStyle=NAVY;ctx.font=`700 24px ${NASKH}`;ctx.fillText('اعتماد مدير المدرسة (التوقيع والختم)',CX,905);
+ ctx.save();ctx.strokeStyle='#B8892B';ctx.lineWidth=2;ctx.setLineDash([4,7]);ctx.beginPath();ctx.moveTo(600,968);ctx.lineTo(940,968);ctx.stroke();ctx.restore();
+ return asCanvas?c:canvasBlob(c);
 }
 async function shareMastersFiles(files,title){
  if(!files.length)return;
@@ -1542,8 +1547,22 @@ function exportMastersCsv(){
  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
+function printMastersCertificates(){
+ const win=window.open('','_blank');
+ if(!win){alert('اسمح بالنوافذ المنبثقة لهذه الصفحة ثم أعد المحاولة.');return}
+ win.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>شهادات الأوائل</title></head><body style="font-family:Tahoma;text-align:center;padding:40px">جاري تجهيز الشهادات للطباعة…</body></html>');
+ mastersBusy('mastersPrintBtn',async()=>{
+  renderMasters();const R=window.__mastersReport||{groups:[]};
+  const imgs=[];
+  for(const g of R.groups)for(let i=0;i<g.list.length;i++){const cv=await buildCertificate(g.list[i],i,R.title,2,true);imgs.push(cv.toDataURL('image/jpeg',0.95))}
+  if(!imgs.length){win.document.body.textContent='لا يوجد طلاب حصلوا على ١٠٠٪ في هذا التكليف.';return}
+  const html='<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>شهادات الأوائل</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;padding:0;background:#fff}.pg{width:297mm;height:210mm;display:flex;align-items:center;justify-content:center;page-break-after:always;break-after:page;overflow:hidden}.pg:last-child{page-break-after:auto;break-after:auto}.pg img{width:297mm;height:210mm;object-fit:contain;display:block}@media screen{body{background:#666}.pg{margin:10px auto;background:#fff}}</style></head><body>'+imgs.map(src=>'<div class="pg"><img src="'+src+'"></div>').join('')+'<script>Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>window.print(),300))<\/script></body></html>';
+  win.document.open();win.document.write(html);win.document.close();
+ });
+}
 document.addEventListener('click',e=>{
- if(e.target.closest('#mastersCsvBtn'))exportMastersCsv();
+ if(e.target.closest('#mastersPrintBtn'))printMastersCertificates();
+ else if(e.target.closest('#mastersCsvBtn'))exportMastersCsv();
  else if(e.target.closest('#mastersImgBtn'))shareMastersBoards();
  else if(e.target.closest('#mastersCertBtn'))shareMastersCertificates();
  else if(e.target.closest('#mastersTextBtn'))shareMastersText();
