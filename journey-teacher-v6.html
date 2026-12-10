@@ -263,9 +263,9 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
       <button type="button" id="mastersCertBtn" class="btn">🎖️ شهادات الأوائل (لكل طالب)</button>
       <button type="button" id="mastersTextBtn" class="btn secondary">📝 مشاركة كنص</button>
     </div>
-    <p style="margin:6px 0 10px;color:#5E7384;font-weight:700">مرتبون حسب وقت أول محاولة حصل فيها الطالب على ١٠٠٪، لا حسب آخر تسليم.</p>
+    <p style="margin:6px 0 10px;color:#5E7384;font-weight:700">مرتبون حسب وقت إنهاء أول محاولة حصل فيها الطالب على الدرجة الكاملة، لا حسب آخر تسليم. الصفوف الحمراء تحتاج تحققًا قبل التكريم.</p>
     <div class="table-wrap"><table><thead><tr>
-      <th>المركز</th><th>الطالب</th><th>وقت الحصول على ١٠٠٪</th><th>رقم المحاولة</th><th>إجمالي المحاولات</th>
+      <th>المركز</th><th>الطالب</th><th>وقت إنهاء المحاولة (بالثانية)</th><th>الدرجة</th><th>المحاولة الكاملة</th><th>التحقق</th>
     </tr></thead><tbody id="mastersBody"></tbody></table></div>
   </div>
   <div class="note good">يظهر صف واحد لكل طالب في كل درس/تكليف، وتُحسب مؤشرات المحاولات من جميع النتائج المسجلة دون حذف أي محاولة.</div>
@@ -1308,6 +1308,8 @@ const MASTERS_PLACES=['الأول','الثاني','الثالث'];
 function clsAr(c){return String(c||'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}
 const MASTERS_MEDALS=['🥇','🥈','🥉'];
 function mastersClassSort(a,b){const ca=RESULT_CLASS_ORDER[a]??999,cb=RESULT_CLASS_ORDER[b]??999;return ca!==cb?ca-cb:AR_NAME_COLLATOR.compare(String(a),String(b))}
+function mastersExactTime(v){const d=new Date(v);if(isNaN(d))return v||'—';try{return d.toLocaleString('ar-SA',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch{return d.toLocaleString()}}
+function mastersIsFull(r){const sc=Number(r.score),tt=Number(r.total);if(tt>0&&isFinite(sc))return sc>=tt;return resultPercent(r)>=100}
 function renderMasters(){
  const body=$('mastersBody'),info=$('mastersInfo'); if(!body)return;
  let raw=filteredRawResults();
@@ -1318,20 +1320,36 @@ function renderMasters(){
   raw=raw.filter(r=>resultTitle(r)===title);
   if(info)info.textContent=title?('يعرض آخر تكليف: '+title+' — لاختيار تكليف آخر استخدم فلتر الدرس/التكليف'):'';
  }else if(info)info.textContent='التكليف: '+title;
+ const task=(Array.isArray(tasks)?tasks:[]).find(t=>String(t.title||'').trim()===String(title).trim())||null;
+ const tStart=task&&task.startAt?new Date(task.startAt).getTime():NaN,tEnd=task&&task.endAt?new Date(task.endAt).getTime():NaN;
+ const nk=n=>typeof normalizeStudentNameKey==='function'?normalizeStudentNameKey(n):String(n||'').trim();
  const map=new Map();
- raw.forEach(r=>{const k=String(r.className||'').trim()+'|'+String(r.studentName||'').trim();if(!map.has(k))map.set(k,[]);map.get(k).push(r)});
+ raw.forEach(r=>{const k=String(r.className||'').trim()+'|'+nk(r.studentName);if(!map.has(k))map.set(k,[]);map.get(k).push(r)});
  const byClass=new Map();
  map.forEach(rows=>{
   rows.sort((a,b)=>(new Date(resultTime(a)).getTime()||0)-(new Date(resultTime(b)).getTime()||0));
-  const i=rows.findIndex(r=>resultPercent(r)>=100);
+  const i=rows.findIndex(mastersIsFull);
   if(i<0)return;
-  const r=rows[i],cls=String(r.className||'').trim();
+  const r=rows[i],cls=String(r.className||'').trim(),t=new Date(resultTime(r)).getTime();
+  const flags=[];
+  if(!isFinite(t))flags.push('وقت الإرسال غير مسجل');
+  else{
+   if(isFinite(tStart)&&t<tStart)flags.push('قبل بداية التكليف — قد تكون ساعة جهاز الطالب خاطئة');
+   if(isFinite(tEnd)&&t>tEnd)flags.push('بعد نهاية التكليف');
+   if(t>Date.now()+5*60000)flags.push('وقت في المستقبل — ساعة جهاز الطالب خاطئة');
+  }
   if(!byClass.has(cls))byClass.set(cls,[]);
-  byClass.get(cls).push({name:String(r.studentName||'').trim(),cls,time:resultTime(r),t:new Date(resultTime(r)).getTime()||Infinity,attempt:i+1,total:rows.length});
+  byClass.get(cls).push({name:String(r.studentName||'').trim(),cls,time:resultTime(r),t:isFinite(t)?t:Infinity,attempt:i+1,total:rows.length,score:r.score,qs:r.total,flags});
  });
- const groups=[...byClass.keys()].sort(mastersClassSort).map(cls=>({cls,list:byClass.get(cls).sort((a,b)=>a.t-b.t).slice(0,3)}));
+ const groups=[...byClass.keys()].sort(mastersClassSort).map(cls=>{
+  const all=byClass.get(cls).sort((a,b)=>a.t-b.t);
+  all.forEach((x,k)=>{const nx=all[k+1];if(k<3&&nx&&isFinite(nx.t)&&isFinite(x.t)&&nx.t-x.t<60000)x.flags.push('الفارق مع الطالب التالي ('+nx.name+') أقل من دقيقة');});
+  return {cls,list:all.slice(0,3),next:all[3]||null,count:all.length};
+ });
  window.__mastersReport={title,groups};
- body.innerHTML=groups.map(g=>`<tr><td colspan="5" style="background:#0F8B8D;color:#fff;font-weight:900">الفصل ${esc(clsAr(g.cls))}</td></tr>`+g.list.map((x,i)=>`<tr style="background:#FFF1C2"><td><b>${MASTERS_MEDALS[i]} ${MASTERS_PLACES[i]}</b></td><td><b>${esc(x.name)}</b></td><td>${esc(mastersTime(x.time))}</td><td>${x.attempt}</td><td>${x.total}</td></tr>`).join('')).join('')||'<tr><td colspan="5">لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.</td></tr>';
+ const flagged=groups.reduce((n,g)=>n+g.list.filter(x=>x.flags.length).length,0);
+ if(info&&flagged)info.textContent+=' — ⚠️ يوجد '+flagged+' ملاحظة تحتاج تحققًا قبل التكريم';
+ body.innerHTML=groups.map(g=>`<tr><td colspan="6" style="background:#0F8B8D;color:#fff;font-weight:900">الفصل ${esc(clsAr(g.cls))} — عدد الحاصلين على ١٠٠٪: ${g.count}</td></tr>`+g.list.map((x,i)=>`<tr style="background:${x.flags.length?'#FFE1E1':'#FFF1C2'}"><td><b>${MASTERS_MEDALS[i]} ${MASTERS_PLACES[i]}</b></td><td><b>${esc(x.name)}</b></td><td>${esc(mastersExactTime(x.time))}</td><td>${(x.qs?esc(x.score)+' / '+esc(x.qs):'١٠٠٪')}</td><td>${x.attempt} من ${x.total}</td><td>${x.flags.length?'⚠️ '+x.flags.map(esc).join('<br>⚠️ '):'✅ سليم'}</td></tr>`).join('')+(g.next?`<tr><td colspan="6" style="color:#5E7384">الرابع في الترتيب: ${esc(g.next.name)} — ${esc(mastersExactTime(g.next.time))}</td></tr>`:'')).join('')||'<tr><td colspan="6">لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.</td></tr>';
 }
 function mastersShareText(){
  const R=window.__mastersReport||{groups:[]};
