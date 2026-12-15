@@ -13,6 +13,7 @@
   const task=(p.get('t')||p.get('task')||'').trim();
   const target=new URL('../journey/',location.href);
   if(task) target.searchParams.set('task',task);
+  const c=(p.get('c')||p.get('class')||'').trim();if(c) target.searchParams.set('class',c);
   location.replace(target.href);
 })();
 </script>

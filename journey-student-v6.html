@@ -68,6 +68,7 @@ html.task-loading body::after{
 
 .identity-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media(max-width:900px){.identity-grid{grid-template-columns:1fr}}
+#studentClass:disabled{opacity:1;-webkit-text-fill-color:currentColor;cursor:default;font-weight:800;background-image:none;appearance:none;-webkit-appearance:none}
 </style><link rel="stylesheet" href="assets/v6/journey-v6.css?v=20261021-v6e">
 </head>
 <body>
@@ -199,8 +200,18 @@ function extractClassConfig(items){
  });
  return rest;
 }
+/* رابط التكليف خاص بفصل واحد: فصل التكليف نفسه، أو الفصل المحدد في الرابط (class=) للتكليفات العامة القديمة */
+function lockedClass(){
+ const ok=c=>/^\d{1,2}\/[123]$/.test(c),tc=String(state?.task?.className||'').trim();
+ if(!state?.task)return '';
+ if(ok(tc))return tc;
+ const p=(new URLSearchParams(location.search).get('class')||'').trim(),g=String(state.task.grade||'');
+ return (tc===''||tc==='الكل')&&ok(p)&&(!g||p.endsWith('/'+g))?p:'';
+}
 function renderClassOptions(){
- const sel=$('studentClass');if(!sel)return;const keep=sel.value;
+ const sel=$('studentClass');if(!sel)return;const keep=sel.value,only=lockedClass();
+ sel.disabled=!!only;
+ if(only){sel.innerHTML=`<option value="${esc(only)}">الفصل ${esc(only)}</option>`;sel.value=only;return}
  const grade=String(state?.task?.grade||'');
  let list=(CFG.classes||[]).filter(c=>!grade||String(c).endsWith('/'+grade));
  const tc=state?.task?.className;if(tc&&tc!=='الكل'&&!list.includes(tc))list=[...list,tc];
@@ -294,7 +305,7 @@ function normalizeTaskClass(value){
 
 function openIdentity(mode,lesson,task=null){state.mode=mode;state.lesson=lesson;state.task=task;renderClassOptions();const labels={training:'التدريب التفاعلي',exam:'الاختبار الشامل',remedial:'المسار العلاجي',enrich:'المسار الإثرائي',task:'التكليف المنزلي'};$('identityTitle').textContent=labels[mode]||'بيانات الطالب';let note=mode==='exam'?'الاختبار يتكون من 20 سؤالًا، ولكل سؤال زمن محدد. لا يمكن الرجوع للسؤال السابق.':mode==='remedial'?'سيتركز التدريب على المفاهيم التي تحتاج إلى تعزيز، ثم تقارن نتيجتك بالمحاولة السابقة.':mode==='enrich'?'مسار إضافي للطلاب المتقنين، يركز على تطبيق المفاهيم بطريقة أعمق.':'يمكنك إعادة التدريب أكثر من مرة، وستظهر لك التغذية الراجعة بعد كل سؤال.';if(task)note=`تكليف: ${task.title}. ${task.endAt?'آخر موعد: '+new Date(task.endAt).toLocaleString('ar-SA'):''}`;$('taskNotice').textContent=note;
  $('studentName').innerHTML='<option value="">اختر الفصل أولًا</option>';$('studentName').disabled=true;$('studentsStatus').textContent='اختر الفصل لتظهر أسماء الطلاب.';
- if(task&&task.className&&task.className!=='الكل'){ $('studentClass').value=task.className; loadStudentsForClass(); } else { $('studentClass').value=''; }
+ if(lockedClass()){ $('studentClass').value=lockedClass(); loadStudentsForClass(); } else { $('studentClass').value=''; }
  screen('identityScreen')}
 window.openIdentity=openIdentity;
 
