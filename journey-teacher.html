@@ -279,9 +279,11 @@ button{border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:90
 })();
 <\/script>
 `;
-    html=html.replace('</body>',loginTimePatch+'</body>');
+    // إدراج الإضافات قبل آخر </body> فقط (الصفحة فيها </body> داخل نصوص برمجية لطباعة الشهادات)
+    const putBeforeBodyEnd=(h,add)=>{const i=h.lastIndexOf('</body>');return i<0?h+add:h.slice(0,i)+add+h.slice(i)};
+    html=putBeforeBodyEnd(html,loginTimePatch);
 const datePickerPatch='<scr'+'ipt src="journey-teacher-date-picker.js?v=20261001-1"></scr'+'ipt>';
-html=html.replace('</body>',datePickerPatch+'</body>');
+html=putBeforeBodyEnd(html,datePickerPatch);
     document.open();
     document.write(html);
     document.close();
