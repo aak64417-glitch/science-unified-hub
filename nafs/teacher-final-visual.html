@@ -549,6 +549,8 @@ th{background:#eef7ff;color:#17376c;font-size:14px} td{font-size:14px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../assets/auth/auth-config.js?v=1"></script>
+<script src="../assets/auth/teacher-auth.js?v=1"></script>
 <script src="config.js?v=20261002a"></script>
 <script src="visual-media.js?v=20261002-final"></script>
 <script>
@@ -606,6 +608,7 @@ function jsonp(params,timeout=60000){
     window[cb]=d=>{clean();if(d&&d.ok===false)reject(new Error(d.message||'رفض الخادم الطلب'));else resolve(d||{})};
     const q=new URLSearchParams();
     Object.entries(params||{}).forEach(([k,v])=>q.set(k,v==null?'':String(v)));
+    if(window.TeacherAuth&&TeacherAuth.enabled)q.set('idToken',TeacherAuth.token());
     q.set('callback',cb);q.set('_',Date.now());
     s.async=true;s.referrerPolicy='no-referrer';s.src=api()+(api().includes('?')?'&':'?')+q.toString();
     s.onerror=()=>{clean();reject(new Error('تعذر الاتصال بالخادم'))};
