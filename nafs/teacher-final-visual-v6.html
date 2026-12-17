@@ -598,8 +598,8 @@ buttons.forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.target)));
 function teacherKey(){
   const el=document.getElementById('teacherKey');
   const v=(el?.value||'').trim();
-  if(v)localStorage.setItem('nafsTeacherKey',v);
-  return v||localStorage.getItem('nafsTeacherKey')||'';
+  if(v)sessionStorage.setItem('nafsTeacherKey',v);
+  return v||sessionStorage.getItem('nafsTeacherKey')||'';
 }
 function api(){return String(window.NAFS_API_URL||'').trim()}
 function jsonp(params,timeout=60000){
@@ -1618,7 +1618,7 @@ function resetIdentitySettings(){
 document.addEventListener('DOMContentLoaded',()=>{
   applyIdentity();
   loadIdentityIntoForm();
-  const k=localStorage.getItem('nafsTeacherKey');if(k&&document.getElementById('teacherKey'))document.getElementById('teacherKey').value=k;
+  const k=sessionStorage.getItem('nafsTeacherKey');if(k&&document.getElementById('teacherKey'))document.getElementById('teacherKey').value=k;
   loadBank().then(()=>{
     if(!teacherKey())return;
     const saved=restoreServerCache();
