@@ -281,7 +281,7 @@ let taskTargetSelection=new Set();
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function api(){return String(window.NAFS_API_URL||'').trim()}
-function key(){const v=$('key').value.trim();if(v)sessionStorage.setItem('nafsTeacherKey',v);return v||sessionStorage.getItem('nafsTeacherKey')||''}
+function key(){const v=$('key').value.trim();if(v)localStorage.setItem('nafsTeacherKey',v);return v||localStorage.getItem('nafsTeacherKey')||''}
 function msg(t,e=false){$('msg').innerHTML='<div class="msg '+(e?'err':'')+'">'+esc(t)+'</div>'}
 function jsonp(p,timeout=60000){
   return new Promise((res,rej)=>{
@@ -1086,7 +1086,7 @@ async function generatePortfolioPdf(){
 }
 async function sharePortfolioSummary(){const st=portfolioStats();const text=`ملف إنجاز منصة تدريب نافس\nعلوم الصف الثالث المتوسط – مدرسة أبي الدرداء المتوسطة\nالمعلم: علي طاهر البقاشي\nالطلاب المسجلون: ${st.registered}\nدخلوا المنصة: ${st.entered}\nشاركوا في التدريب: ${st.training}\nأدوا الاختبار: ${st.tests}\nمتوسط الأداء: ${st.avg}%\nبنك الأسئلة: 752 سؤالًا`;if(navigator.share){try{await navigator.share({title:'ملف إنجاز تدريب نافس',text});return}catch(e){}}try{await navigator.clipboard.writeText(text);alert('تم نسخ ملخص ملف الإنجاز.')}catch(e){prompt('انسخ الملخص:',text)}} 
 async function saveSettings(){try{await jsonp({action:'setConfig',key:key(),testOpen:$('testOpen').value,showResult:$('showResult').value});msg('تم حفظ الإعدادات.');await loadDashboard()}catch(e){msg(e.message,true)}}
-$('key').value=sessionStorage.getItem('nafsTeacherKey')||'';
+$('key').value=localStorage.getItem('nafsTeacherKey')||'';
 renderPortfolio();
 </script>
 </body></html>
