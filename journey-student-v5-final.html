@@ -162,80 +162,38 @@ async function finishQuiz(){
     bestStreak: Number(state.bestStreak || 0)
   };
 
-  /* نسخة احتياطية فقط - لا توقف الإرسال */
+  /* تُحفظ النتيجة في قائمة الانتظار قبل الإرسال، ولا تُحذف منها إلا بعد تأكيد وصولها للخادم */
+  try{ queuePendingResult(payload); }catch(e){}
   try{
-    localStorage.setItem(
-      'last_science_result_v5',
-      JSON.stringify(payload)
-    );
+    localStorage.setItem('last_science_result_v5', JSON.stringify({...payload, queued:true}));
   }catch(e){}
 
-  try{
-
-    if($('sendStatus'))
-      $('sendStatus').textContent =
-        'جاري إرسال التقرير إلى منصة المعلم...';
-
-    if(!api()){
-      throw new Error('رابط منصة المعلم غير متاح');
+  const sendBox = $('sendStatus');
+  const deliver = async function(){
+    let lastErr = null;
+    for(let n = 1; n <= 3; n++){
+      if(sendBox) sendBox.textContent = n === 1
+        ? 'جاري إرسال التقرير إلى منصة المعلم... لا تغلق الصفحة.'
+        : 'الاتصال بطيء، إعادة المحاولة ' + n + ' من 3... لا تغلق الصفحة.';
+      try{
+        await deliverPending(payload, n > 1);
+        if(sendBox) sendBox.textContent = '✅ تم إرسال تقرير الأداء إلى منصة المعلم.';
+        return;
+      }catch(err){
+        lastErr = err;
+        console.error('V5 submitResult:', err);
+        if(n < 3) await waitResult(2500 * n);
+      }
     }
-
-    /*
-      نفس مسار submitResult الذي نجح
-      في اختبار V5 ووصل بالفعل للوحة المعلم.
-    */
-    const r = await jsonp({
-
-      action:'submitResult',
-
-      submissionId:payload.submissionId,
-      type:payload.type,
-
-      taskId:payload.taskId,
-      taskTitle:payload.taskTitle,
-
-      loginAt:payload.loginAt,
-      startedAt:payload.startedAt,
-      timestamp:payload.timestamp,
-      submittedAt:payload.submittedAt,
-
-      studentName:payload.studentName,
-      className:payload.className,
-      studentCode:payload.studentCode,
-
-      lesson:payload.lesson,
-
-      score:payload.score,
-      total:payload.total,
-      percent:payload.percent,
-
-      level:payload.level,
-      durationSec:payload.durationSec,
-      bestStreak:payload.bestStreak
-
-    },20000);
-
-    if(!r || r.ok === false){
-      throw new Error(
-        (r && r.message)
-        ? r.message
-        : 'رفض الخادم النتيجة'
-      );
+    if(sendBox){
+      sendBox.textContent = '❌ لم تصل نتيجتك إلى المعلم بعد (' + (lastErr?.message || 'تعذر الاتصال') + '). نتيجتك محفوظة على هذا الجهاز، وسترسل تلقائيًا عند فتح الرابط مرة أخرى. ';
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn'; b.textContent = '🔄 إعادة إرسال النتيجة الآن';
+      b.onclick = deliver;
+      sendBox.appendChild(b);
     }
-
-    if($('sendStatus'))
-      $('sendStatus').textContent =
-        '✅ تم إرسال تقرير الأداء إلى منصة المعلم.';
-
-  }catch(err){
-
-    console.error('V5 submitResult:',err);
-
-    if($('sendStatus'))
-      $('sendStatus').textContent =
-        '❌ تعذر إرسال التقرير: ' +
-        (err?.message || 'خطأ غير معروف');
-  }
+  };
+  await deliver();
 
   state.lastPct = pct;
   state.lastWeak = weak;

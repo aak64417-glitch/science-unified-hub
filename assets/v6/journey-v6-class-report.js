@@ -555,9 +555,12 @@
     const box = document.getElementById('honor97Panel'); if (!box) return;
     let raw = filteredRawResults(), title = document.getElementById('resultTaskFilter')?.value || '';
     if (!title) {
-      const latest = raw.reduce((m, r) => !m || (+new Date(resultTime(r)) || 0) > (+new Date(resultTime(m)) || 0) ? r : m, null);
+      const inTasks = raw.filter(r => r.taskTitle);
+      const latest = (inTasks.length ? inTasks : raw).reduce((m, r) => !m || (+new Date(resultTime(r)) || 0) > (+new Date(resultTime(m)) || 0) ? r : m, null);
       title = latest ? resultTitle(latest) : '';
     }
+    const fc = document.getElementById('classFilter')?.value, fn = (document.getElementById('nameFilter')?.value || '').trim().toLowerCase();
+    const allRaw = (results || []).filter(r => (!fc || r.className === fc) && (!fn || String(r.studentName).toLowerCase().includes(fn)));
     raw = raw.filter(r => resultTitle(r) === title);
     // أفضل نتيجة لكل طالب في التكليف
     const best = new Map();
@@ -568,9 +571,21 @@
     const by = new Map();
     best.forEach(s => { if (s.avg >= 97) { if (!by.has(s.cls)) by.set(s.cls, []); by.get(s.cls).push(s); } });
     const data = [...by.keys()].sort(mastersClassSort).map(cls => ({ cls, title, list: by.get(cls).sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name, 'ar')) }));
-    box.innerHTML = `<div class="v6cr-h97-head"><h3>🏅 لوحة التميز — الحاصلون على ٩٧٪ فأعلى</h3><small>${title ? 'التكليف: ' + E(title) : ''}</small>${data.length > 1 ? '<button type="button" class="btn" data-h97="all">📷 صور جميع الفصول</button>' : ''}</div>`
+    // من حصل على 97% فأعلى خارج هذا التكليف منذ بدايته (تدريب حر أو تكليف آخر): لا يدخل اللوحة، ويظهر للمعلم للتحقق
+    const since = Math.min(...raw.map(r => +new Date(resultTime(r)) || Infinity)), other = new Map();
+    allRaw.forEach(r => {
+      if (resultTitle(r) === title || (+new Date(resultTime(r)) || 0) < since) return;
+      const k = r.className + '|' + nameKey(r.studentName), p = pct(resultPercent(r));
+      if (p < 97 || (best.get(k)?.avg || 0) >= 97) return;
+      if (!other.has(k) || p > other.get(k).p) other.set(k, { name: r.studentName, cls: r.className, p, t: resultTitle(r), inTask: best.get(k)?.avg });
+    });
+    const others = [...other.values()].sort((a, b) => mastersClassSort(a.cls, b.cls) || String(a.name).localeCompare(String(b.name), 'ar'));
+    const clsSel = document.getElementById('classFilter')?.value, nameSel = document.getElementById('nameFilter')?.value.trim();
+    const note = clsSel || nameSel ? `<p class="v6cr-h97-note">⚠️ تعرض اللوحة ${nameSel ? 'نتيجة البحث بالاسم' : 'الفصل ' + E(clsAr(clsSel))} فقط. لعرض الجميع اختر «كل الفصول» وامسح خانة البحث.</p>` : '';
+    const otherHtml = others.length ? `<details class="v6cr-h97-other"><summary>🔎 حصلوا على ٩٧٪ فأعلى في نشاط آخر وليس في هذا التكليف (${others.length})</summary><ul>${others.map(o => `<li><b>${E(o.name)}</b> — الفصل ${E(clsAr(o.cls))} — ${o.p}% في «${E(o.t)}»، ${o.inTask === undefined ? 'ولا توجد له محاولة في هذا التكليف' : 'وأفضل نتيجته في هذا التكليف ' + o.inTask + '%'}</li>`).join('')}</ul></details>` : '';
+    box.innerHTML = `<div class="v6cr-h97-head"><h3>🏅 لوحة التميز — الحاصلون على ٩٧٪ فأعلى</h3><small>${title ? 'التكليف: ' + E(title) : ''}</small>${data.length > 1 ? '<button type="button" class="btn" data-h97="all">📷 صور جميع الفصول</button>' : ''}</div>${note}`
       + (data.length ? data.map((d, i) => `<div class="v6cr-h97-cls"><div class="v6cr-h97-bar"><b>الفصل ${E(clsAr(d.cls))} — العدد: ${d.list.length}</b><button type="button" class="v6cr-shot-btn" data-h97="${i}">📷 صورة للواتساب</button></div><ol>${d.list.map((s, n) => `<li><i>${n + 1}</i><span>${E(s.name)}</span><b>${s.avg}%</b></li>`).join('')}</ol></div>`).join('')
-        : '<p class="v6cr-muted">لا يوجد طلاب بنسبة ٩٧٪ فأعلى في هذا التكليف بعد.</p>');
+        : '<p class="v6cr-muted">لا يوجد طلاب بنسبة ٩٧٪ فأعلى في هذا التكليف بعد.</p>') + otherHtml;
     box.querySelectorAll('[data-h97]').forEach(b => b.onclick = () => shareReportImage(b, b.dataset.h97 === 'all' ? data : [data[+b.dataset.h97]]));
   }
   const baseRenderResults = g.renderResults;

@@ -398,3 +398,6 @@ html.task-loading body::after{border-color:#D3E2E8!important;border-top-color:va
 .v6cr-h97 li{display:flex;align-items:center;gap:8px;background:#FFFBF0;border:1px solid #F3E2B5;border-radius:10px;padding:7px 10px;font-weight:700}
 .v6cr-h97 li i{flex:0 0 26px;height:26px;border-radius:50%;background:#F3C14B;color:#0B2A45;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.85rem;font-weight:800}
 .v6cr-h97 li span{flex:1}.v6cr-h97 li b{color:#0F7A43}
+.v6cr-h97-note{margin:0 0 8px;font-weight:700;color:#7A5200}
+.v6cr-h97-other{margin-top:10px;background:#fff;border:1px solid #CFE8DA;border-radius:14px;padding:10px 14px;font-weight:600;line-height:1.9}
+.v6cr-h97-other summary{cursor:pointer;font-weight:800;color:#0F5C3A}

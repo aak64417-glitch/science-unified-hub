@@ -209,7 +209,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
 
 
 .question-picker-list{display:grid;gap:8px;max-height:56vh;overflow:auto;padding:4px}.question-picker-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:#0b1c30}.question-picker-row input{margin-top:5px;transform:scale(1.2)}.question-picker-row b{display:block;line-height:1.65}.question-picker-row small{display:block;color:var(--muted);margin-top:4px}.question-pick-status{display:block;color:#aefef8;margin-top:6px;font-size:.78rem}.question-picker-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.task-question-picker{white-space:nowrap}.question-edit-btn{white-space:nowrap;background:var(--gold);color:#07111f}.question-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.question-edit-grid .wide{grid-column:1/-1}.question-edit-grid textarea{width:100%;min-height:92px;resize:vertical;padding:12px 13px;border-radius:14px;background:#09182a;border:1px solid var(--line);color:white;outline:none;line-height:1.7}.question-edit-help{font-size:.8rem;color:var(--muted);line-height:1.7;margin-top:5px}.task-lesson-option{display:grid;grid-template-columns:auto 1fr 90px auto;gap:10px;align-items:center}@media(max-width:760px){.task-lesson-option{grid-template-columns:auto 1fr 72px}.task-question-picker{grid-column:2/4;width:100%}.question-picker-row{grid-template-columns:auto 1fr}.question-edit-btn{grid-column:2;width:100%}.question-edit-grid{grid-template-columns:1fr}.question-edit-grid .wide{grid-column:auto}}
-</style><link rel="stylesheet" href="assets/v6/journey-v6.css?v=20261219-h97"></head>
+</style><link rel="stylesheet" href="assets/v6/journey-v6.css?v=20261219-h97b"></head>
 <body><div class="wrap">
 <header class="topbar glass"><div class="brand"><div class="logo">📊</div><div><h1>لوحة المعلم <small style="font-size:.7em;color:#9fb2c8">V6</small></h1><p id="teacherSub"></p></div></div><div class="actions"><a class="btn secondary" href="index.html">المنصة الموحدة</a><a class="btn secondary" href="journey-student-recovery-v4.html">معاينة منصة الطالب</a></div></header>
 <main class="screen">
@@ -260,7 +260,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
       <label style="display:flex;align-items:center;gap:6px;font-weight:800;color:#7A5200">سبب التكريم في الشهادة: المبادرة إلى حل
         <input id="mastersReason" value="تكليف الفصل الخامس" style="min-width:220px;padding:8px 10px;border-radius:10px;border:1px solid #E2C46A;font:inherit;font-weight:700"></label>
-      <button type="button" id="mastersImgBtn" class="btn">🏆 لوحة شرف لكل فصل (صورة)</button>
+      <button type="button" id="mastersImgBtn" class="btn">🏆 لوحة شرف الثلاثة الأوائل (صورة)</button>
       <button type="button" id="mastersCertBtn" class="btn">🎖️ شهادات الأوائل (لكل طالب)</button>
       <button type="button" id="mastersPrintBtn" class="btn">🖨️ طباعة الشهادات A4</button>
       <button type="button" id="mastersTextBtn" class="btn secondary">📝 مشاركة كنص</button>
@@ -589,6 +589,17 @@ function normalizeResult(r){
  const type=String(r.type||'training')==='exam'?'test':String(r.type||'training');
  return {...r,studentName:String(r.studentName||''),className:normalizeClassName(r.className),taskTitle:String(r.taskTitle||''),type,weakConcepts:weak};
 }
+// النتيجة نفسها إذا أُعيد إرسالها من جهاز الطالب تُحسب مرة واحدة.
+function dedupeResults(rows){
+ const seen=new Set();
+ return rows.filter(r=>{
+  const keys=[];
+  if(r.submissionId)keys.push('s|'+r.submissionId);
+  if(r.timestamp)keys.push(['t',r.className,r.studentCode||'',r.studentName,r.taskId||'',new Date(r.timestamp).getTime()||r.timestamp,r.score,r.total].join('|'));
+  if(keys.some(k=>seen.has(k)))return false;
+  keys.forEach(k=>seen.add(k));return true;
+ });
+}
 const TEACHER_CACHE_KEY='sj_teacher_last_success_v1';
 function saveTeacherCache(){
  try{
@@ -627,7 +638,7 @@ async function loadTeacher(){
   if(!data||data.ok===false) throw new Error(data?.message||data?.error||'تعذر تحميل البيانات.');
   tasks=Array.isArray(data.tasks)?data.tasks:[];
   try{await ensureQuestionOverridesLoaded()}catch(e){}
-  results=Array.isArray(data.results)?data.results.map(normalizeResult).filter(inCurrentYear):[];
+  results=Array.isArray(data.results)?dedupeResults(data.results.map(normalizeResult).filter(inCurrentYear)):[];
   saveTeacherCache();
   $('lastUpdate').textContent='آخر تحديث: '+new Date().toLocaleString('ar-SA');
   setStatus(`تم الربط بنجاح — ${tasks.length} تكليف و${results.length} نتيجة.`,true);
@@ -1325,7 +1336,7 @@ function renderMasters(){
  let raw=filteredRawResults();
  let title=$('resultTaskFilter')?.value||'';
  if(!title){
-  const latest=[...raw].sort((a,b)=>(new Date(resultTime(b)).getTime()||0)-(new Date(resultTime(a)).getTime()||0))[0];
+  const inTasks=raw.filter(r=>r.taskTitle);const latest=[...(inTasks.length?inTasks:raw)].sort((a,b)=>(new Date(resultTime(b)).getTime()||0)-(new Date(resultTime(a)).getTime()||0))[0];
   title=latest?resultTitle(latest):'';
   raw=raw.filter(r=>resultTitle(r)===title);
   if(info)info.textContent=title?('يعرض آخر تكليف: '+title+' — لاختيار تكليف آخر استخدم فلتر الدرس/التكليف'):'';
@@ -1962,5 +1973,5 @@ function generatePortfolioReport(kind){
 async function copyReportText(){const text=$('reportPaper').innerText;if(copyWithoutClipboardPermission(text)){alert('تم نسخ نص التقرير.')}else{prompt('انسخ نص التقرير:',text)}}
 
 document.addEventListener('DOMContentLoaded',init);
-</script><script src="assets/v6/journey-v6-teacher.js?v=20261125-cls"></script><script src="assets/v6/journey-v6-class-report.js?v=20261219-h97"></script><script src="assets/v6/journey-v6-copy.js?v=20261108-v6f4"></script>
+</script><script src="assets/v6/journey-v6-teacher.js?v=20261125-cls"></script><script src="assets/v6/journey-v6-class-report.js?v=20261219-h97b"></script><script src="assets/v6/journey-v6-copy.js?v=20261108-v6f4"></script>
 </body></html>
