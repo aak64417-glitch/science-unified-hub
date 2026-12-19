@@ -503,20 +503,15 @@
   const pick = a => a[Math.floor(Math.random() * a.length)];
   document.addEventListener('click', e => { const t = e.target.closest?.('[data-v6cr-shot]'); if (t) { e.preventDefault(); shareReportImage(t); } });
 
-  async function shareReportImage(btn) {
-    const d = g.__v6crShot;
-    if (!d || !d.list.length) { alert('لا يوجد طلاب بنسبة 97% فأكثر في هذا التقرير.'); return; }
-    const label = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ تجهيز الصورة…';
+  async function honorFile(d) {
     let box = null;
     try {
-      await loadH2C();
-      if (document.fonts?.ready) await document.fonts.ready;
       const two = d.list.length > 8;
       const rows = d.list.map((s, i) => `<div class="v6cr-hs-row"><span class="v6cr-hs-n">${i + 1}</span><span class="v6cr-hs-name">${E(s.name)}</span><b>${s.avg}%</b></div>`).join('');
       box = document.createElement('div');
       box.className = 'v6cr-honor-shot';
       box.style.cssText = 'position:absolute;left:-12000px;top:0;width:760px;box-sizing:border-box;background:#fff';
-      box.innerHTML = `<div class="v6cr-hs-head"><div class="v6cr-hs-medal">🏅</div><h2>لوحة التميز</h2><p>علوم • الفصل <bdi>${E(d.cls)}</bdi></p><div class="v6cr-hs-quote">${E(pick(SHOT_TOP))}</div></div>
+      box.innerHTML = `<div class="v6cr-hs-head"><div class="v6cr-hs-medal">🏅</div><h2>لوحة التميز</h2><p>علوم • الفصل <bdi>${E(d.cls)}</bdi></p>${d.title ? `<p>${E(d.title)}</p>` : ''}<div class="v6cr-hs-quote">${E(pick(SHOT_TOP))}</div></div>
         <div class="v6cr-hs-body"><div class="v6cr-hs-card"><div class="v6cr-hs-title">⭐ المتميزون بنسبة 97% فأكثر ⭐</div>
           <div class="v6cr-hs-list${two ? ' two' : ''}"${two ? ` style="grid-template-rows:repeat(${Math.ceil(d.list.length / 2)},auto)"` : ''}>${rows}</div></div></div>
         <div class="v6cr-hs-foot">${E(pick(SHOT_BOTTOM))}</div>`;
@@ -526,20 +521,65 @@
       const canvas = await g.html2canvas(box, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, width: w, height: h, windowWidth: 1100 });
       const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
       if (!blob) throw new Error('تعذر إنشاء الصورة.');
-      const name = `لوحة-التميز-${String(d.cls).replace('/', '-')}-${new Date().toISOString().slice(0, 10)}.png`;
-      const file = new File([blob], name, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: `لوحة التميز — الفصل ${d.cls}` }); return; }
+      return new File([blob], `لوحة-التميز-${String(d.cls).replace('/', '-')}-${new Date().toISOString().slice(0, 10)}.png`, { type: 'image/png' });
+    } finally { box?.remove(); }
+  }
+  async function shareReportImage(btn, data) {
+    const ds = (data || [g.__v6crShot]).filter(d => d && d.list.length);
+    if (!ds.length) { alert('لا يوجد طلاب بنسبة 97% فأكثر في هذا التقرير.'); return; }
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ تجهيز الصورة…';
+    try {
+      await loadH2C();
+      if (document.fonts?.ready) await document.fonts.ready;
+      const files = [];
+      for (const d of ds) files.push(await honorFile(d));
+      if (navigator.canShare && navigator.canShare({ files })) {
+        try { await navigator.share({ files, title: ds.length === 1 ? `لوحة التميز — الفصل ${ds[0].cls}` : 'لوحة التميز' }); return; }
         catch (e) { if (e && e.name === 'AbortError') return; }
       }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      for (const file of files) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file); a.download = file.name;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        if (files.length > 1) await new Promise(r => setTimeout(r, 400));
+      }
     } catch (e) {
       alert(e.message || 'تعذر حفظ لوحة التميز كصورة.');
     } finally {
-      box?.remove(); btn.disabled = false; btn.textContent = label;
+      btn.disabled = false; btn.textContent = label;
     }
+  }
+
+  /* ---------------- لوحة التميز (97% فأعلى) في صفحة نتائج الطلاب ---------------- */
+  function renderHonor97() {
+    const box = document.getElementById('honor97Panel'); if (!box) return;
+    let raw = filteredRawResults(), title = document.getElementById('resultTaskFilter')?.value || '';
+    if (!title) {
+      const latest = raw.reduce((m, r) => !m || (+new Date(resultTime(r)) || 0) > (+new Date(resultTime(m)) || 0) ? r : m, null);
+      title = latest ? resultTitle(latest) : '';
+    }
+    raw = raw.filter(r => resultTitle(r) === title);
+    // أفضل نتيجة لكل طالب في التكليف
+    const best = new Map();
+    raw.forEach(r => {
+      const k = r.className + '|' + nameKey(r.studentName), p = pct(resultPercent(r)), o = best.get(k);
+      if (!o || p > o.avg) best.set(k, { name: String(r.studentName || '').trim(), cls: r.className, avg: p });
+    });
+    const by = new Map();
+    best.forEach(s => { if (s.avg >= 97) { if (!by.has(s.cls)) by.set(s.cls, []); by.get(s.cls).push(s); } });
+    const data = [...by.keys()].sort(mastersClassSort).map(cls => ({ cls, title, list: by.get(cls).sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name, 'ar')) }));
+    box.innerHTML = `<div class="v6cr-h97-head"><h3>🏅 لوحة التميز — الحاصلون على ٩٧٪ فأعلى</h3><small>${title ? 'التكليف: ' + E(title) : ''}</small>${data.length > 1 ? '<button type="button" class="btn" data-h97="all">📷 صور جميع الفصول</button>' : ''}</div>`
+      + (data.length ? data.map((d, i) => `<div class="v6cr-h97-cls"><div class="v6cr-h97-bar"><b>الفصل ${E(clsAr(d.cls))} — العدد: ${d.list.length}</b><button type="button" class="v6cr-shot-btn" data-h97="${i}">📷 صورة للواتساب</button></div><ol>${d.list.map((s, n) => `<li><i>${n + 1}</i><span>${E(s.name)}</span><b>${s.avg}%</b></li>`).join('')}</ol></div>`).join('')
+        : '<p class="v6cr-muted">لا يوجد طلاب بنسبة ٩٧٪ فأعلى في هذا التكليف بعد.</p>');
+    box.querySelectorAll('[data-h97]').forEach(b => b.onclick = () => shareReportImage(b, b.dataset.h97 === 'all' ? data : [data[+b.dataset.h97]]));
+  }
+  const baseRenderResults = g.renderResults;
+  if (typeof baseRenderResults === 'function') {
+    g.renderResults = function () {
+      const out = baseRenderResults.apply(this, arguments);
+      try { renderHonor97(); } catch (e) { console.error(e); }
+      return out;
+    };
   }
 
   /* ---------------- فتح التقرير مباشرة (من جدول الروابط الذكية) ---------------- */

@@ -386,3 +386,15 @@ html.task-loading body::after{border-color:#D3E2E8!important;border-top-color:va
 .v6cr-honor-shot .v6cr-hs-name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
 .v6cr-honor-shot .v6cr-hs-row b{flex:0 0 auto;color:#0F8B8D;font-weight:800}
 .v6cr-honor-shot .v6cr-hs-foot{text-align:center;padding:12px 24px 22px;color:#0F5C6E;font-size:1.15rem;font-weight:800}
+
+/* لوحة التميز 97% فأعلى في صفحة النتائج */
+.v6cr-h97{margin:14px 0;padding:14px;border-radius:18px;background:#EFFAF4;border:2px solid #7CC9A0;color:#16324F}
+.v6cr-h97-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.v6cr-h97-head h3{margin:0;color:#0F5C3A}.v6cr-h97-head small{color:#0F5C3A;font-weight:700}
+.v6cr-h97-cls{background:#fff;border:1px solid #CFE8DA;border-radius:14px;padding:10px 12px;margin-top:10px}
+.v6cr-h97-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:1.05rem}
+.v6cr-h97-bar .v6cr-shot-btn{margin:0;background:#0F7A43}
+.v6cr-h97 ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.v6cr-h97 li{display:flex;align-items:center;gap:8px;background:#FFFBF0;border:1px solid #F3E2B5;border-radius:10px;padding:7px 10px;font-weight:700}
+.v6cr-h97 li i{flex:0 0 26px;height:26px;border-radius:50%;background:#F3C14B;color:#0B2A45;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.85rem;font-weight:800}
+.v6cr-h97 li span{flex:1}.v6cr-h97 li b{color:#0F7A43}

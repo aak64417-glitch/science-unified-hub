@@ -85,7 +85,7 @@ button{border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:90
       const value = originalRenderResults.apply(this, arguments);
 
       try{
-        const head = document.querySelector('#resultsTab thead tr');
+        const head = document.getElementById('resultsBody')?.closest('table')?.querySelector('thead tr');
         if(head && !head.querySelector('[data-journey-login]')){
           const th = document.createElement('th');
           th.dataset.journeyLogin = '1';
