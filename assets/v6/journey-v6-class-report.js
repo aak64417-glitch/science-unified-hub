@@ -551,6 +551,52 @@
   }
 
   /* ---------------- لوحة التميز (97% فأعلى) في صفحة نتائج الطلاب ---------------- */
+  // أسماء يعتمدها المعلم بالاختيار بعد التحقق. تُحفظ على جهاز المعلم فقط، ولا تغيّر نتائج الطلاب في الخادم.
+  const H97_LS = 'journey_h97_manual_v1';
+  let h97Pick = null, h97Title = '';
+  function h97Load() { try { const o = JSON.parse(localStorage.getItem(H97_LS) || 'null'); return o && o.year === T.year && Array.isArray(o.list) ? o.list : []; } catch (e) { return []; } }
+  function h97Save(list) { try { localStorage.setItem(H97_LS, JSON.stringify({ year: T.year, list })); return true; } catch (e) { alert('تعذر حفظ الأسماء على هذا الجهاز.'); return false; } }
+  async function h97Open(cls) {
+    const pk = h97Pick = { cls, roster: null, sel: new Map() };
+    renderHonor97();
+    const roster = await rosterFor(cls);
+    if (h97Pick !== pk) return;
+    pk.roster = roster; renderHonor97();
+  }
+  function h97PickerHtml(best) {
+    if (!h97Pick) return '';
+    const pk = h97Pick;
+    const free = (pk.roster || []).filter(s => (best.get(pk.cls + '|' + nameKey(s.name))?.avg || 0) < 97).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const body = !pk.roster ? '<p>جارٍ تحميل أسماء الفصل…</p>' : !pk.roster.length ? '<p>تعذر تحميل أسماء هذا الفصل. تحقق من الاتصال ثم اختر الفصل مرة أخرى.</p>' : !free.length ? '<p>جميع طلاب الفصل موجودون في اللوحة.</p>'
+      : `<div class="v6cr-h97-list">${free.map(s => { const k = nameKey(s.name), b = best.get(pk.cls + '|' + k), on = pk.sel.has(k);
+        return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-h97s="${E(k)}" data-name="${E(s.name)}" ${on ? 'checked' : ''}><span>${E(s.name)}<small>${b ? 'نتيجته المسجلة: ' + b.avg + '%' : 'لم تصل له نتيجة'}</small></span><select data-h97p="${E(k)}" aria-label="النسبة">${[100, 99, 98, 97].map(v => `<option value="${v}" ${on && pk.sel.get(k).avg === v ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`; }).join('')}</div>`;
+    return `<div class="v6cr-h97-pick"><h4>➕ إضافة طلاب إلى اللوحة</h4><p>اختر الفصل ثم أسماء الطلاب الذين رأيت نتائجهم وتأكدت منها، وحدد نسبة كل طالب.</p>
+      <div class="v6cr-h97-prow"><label>الفصل <select id="h97Cls">${(typeof CLASSES !== 'undefined' ? CLASSES : []).map(c => `<option value="${E(c)}" ${c === pk.cls ? 'selected' : ''}>${E(clsAr(c))}</option>`).join('')}</select></label></div>${body}
+      <div class="v6cr-h97-prow"><button type="button" class="btn" id="h97Ok">✅ إضافة المحددين (<b id="h97N">${pk.sel.size}</b>)</button><button type="button" class="btn secondary" id="h97No">إغلاق</button></div></div>`;
+  }
+  function h97Bind(box) {
+    const q = x => box.querySelector(x);
+    if (q('#h97Add')) q('#h97Add').onclick = () => h97Open(document.getElementById('classFilter')?.value || (typeof CLASSES !== 'undefined' ? CLASSES[0] : ''));
+    box.querySelectorAll('[data-h97x]').forEach(b => b.onclick = () => {
+      if (!confirm(`إزالة «${b.dataset.name}» من اللوحة؟`)) return;
+      h97Save(h97Load().filter(m => !(m.title === h97Title && m.cls === b.dataset.cls && nameKey(m.name) === b.dataset.h97x))); renderHonor97();
+    });
+    if (!h97Pick || !q('#h97Cls')) return;
+    q('#h97Cls').onchange = e => h97Open(e.target.value);
+    q('#h97No').onclick = () => { h97Pick = null; renderHonor97(); };
+    const pk = h97Pick, sync = k => {
+      const c = [...box.querySelectorAll('[data-h97s]')].find(x => x.dataset.h97s === k), p = [...box.querySelectorAll('[data-h97p]')].find(x => x.dataset.h97p === k);
+      if (c.checked) pk.sel.set(k, { name: c.dataset.name, avg: +p.value }); else pk.sel.delete(k);
+      c.closest('label').classList.toggle('on', c.checked); q('#h97N').textContent = pk.sel.size;
+    };
+    box.querySelectorAll('[data-h97s]').forEach(c => c.onchange = () => sync(c.dataset.h97s));
+    box.querySelectorAll('[data-h97p]').forEach(p => p.onchange = () => { [...box.querySelectorAll('[data-h97s]')].find(x => x.dataset.h97s === p.dataset.h97p).checked = true; sync(p.dataset.h97p); });
+    q('#h97Ok').onclick = () => {
+      if (!pk.sel.size) { alert('حدد طالبًا واحدًا على الأقل.'); return; }
+      const keep = h97Load().filter(m => !(m.title === h97Title && m.cls === pk.cls && pk.sel.has(nameKey(m.name))));
+      if (h97Save([...keep, ...[...pk.sel.values()].map(x => ({ title: h97Title, cls: pk.cls, ...x }))])) { h97Pick = null; renderHonor97(); }
+    };
+  }
   function renderHonor97() {
     const box = document.getElementById('honor97Panel'); if (!box) return;
     let raw = filteredRawResults(), title = document.getElementById('resultTaskFilter')?.value || '';
@@ -568,6 +614,12 @@
       const k = r.className + '|' + nameKey(r.studentName), p = pct(resultPercent(r)), o = best.get(k);
       if (!o || p > o.avg) best.set(k, { name: String(r.studentName || '').trim(), cls: r.className, avg: p });
     });
+    if (title !== h97Title) { h97Title = title; h97Pick = null; }
+    h97Load().forEach(m => {
+      if (m.title !== title || (fc && m.cls !== fc) || (fn && !m.name.toLowerCase().includes(fn))) return;
+      const k = m.cls + '|' + nameKey(m.name);
+      if ((best.get(k)?.avg || 0) < 97) best.set(k, { name: m.name, cls: m.cls, avg: m.avg, manual: true });
+    });
     const by = new Map();
     best.forEach(s => { if (s.avg >= 97) { if (!by.has(s.cls)) by.set(s.cls, []); by.get(s.cls).push(s); } });
     const data = [...by.keys()].sort(mastersClassSort).map(cls => ({ cls, title, list: by.get(cls).sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name, 'ar')) }));
@@ -583,9 +635,10 @@
     const clsSel = document.getElementById('classFilter')?.value, nameSel = document.getElementById('nameFilter')?.value.trim();
     const note = clsSel || nameSel ? `<p class="v6cr-h97-note">⚠️ تعرض اللوحة ${nameSel ? 'نتيجة البحث بالاسم' : 'الفصل ' + E(clsAr(clsSel))} فقط. لعرض الجميع اختر «كل الفصول» وامسح خانة البحث.</p>` : '';
     const otherHtml = others.length ? `<details class="v6cr-h97-other"><summary>🔎 حصلوا على ٩٧٪ فأعلى في نشاط آخر وليس في هذا التكليف (${others.length})</summary><ul>${others.map(o => `<li><b>${E(o.name)}</b> — الفصل ${E(clsAr(o.cls))} — ${o.p}% في «${E(o.t)}»، ${o.inTask === undefined ? 'ولا توجد له محاولة في هذا التكليف' : 'وأفضل نتيجته في هذا التكليف ' + o.inTask + '%'}</li>`).join('')}</ul></details>` : '';
-    box.innerHTML = `<div class="v6cr-h97-head"><h3>🏅 لوحة التميز — الحاصلون على ٩٧٪ فأعلى</h3><small>${title ? 'التكليف: ' + E(title) : ''}</small>${data.length > 1 ? '<button type="button" class="btn" data-h97="all">📷 صور جميع الفصول</button>' : ''}</div>${note}`
-      + (data.length ? data.map((d, i) => `<div class="v6cr-h97-cls"><div class="v6cr-h97-bar"><b>الفصل ${E(clsAr(d.cls))} — العدد: ${d.list.length}</b><button type="button" class="v6cr-shot-btn" data-h97="${i}">📷 صورة للواتساب</button></div><ol>${d.list.map((s, n) => `<li><i>${n + 1}</i><span>${E(s.name)}</span><b>${s.avg}%</b></li>`).join('')}</ol></div>`).join('')
+    box.innerHTML = `<div class="v6cr-h97-head"><h3>🏅 لوحة التميز — الحاصلون على ٩٧٪ فأعلى</h3><small>${title ? 'التكليف: ' + E(title) : ''}</small>${data.length > 1 ? '<button type="button" class="btn" data-h97="all">📷 صور جميع الفصول</button>' : ''}${title ? '<button type="button" class="btn secondary" id="h97Add">➕ إضافة طلاب بالاختيار</button>' : ''}</div>${note}${h97PickerHtml(best)}`
+      + (data.length ? data.map((d, i) => `<div class="v6cr-h97-cls"><div class="v6cr-h97-bar"><b>الفصل ${E(clsAr(d.cls))} — العدد: ${d.list.length}</b><button type="button" class="v6cr-shot-btn" data-h97="${i}">📷 صورة للواتساب</button></div><ol>${d.list.map((s, n) => `<li><i>${n + 1}</i><span>${E(s.name)}${s.manual ? '<small>أضافه المعلم</small>' : ''}</span><b>${s.avg}%</b>${s.manual ? `<button type="button" class="v6cr-h97-x" data-h97x="${E(nameKey(s.name))}" data-cls="${E(s.cls)}" data-name="${E(s.name)}" aria-label="إزالة">✕</button>` : ''}</li>`).join('')}</ol></div>`).join('')
         : '<p class="v6cr-muted">لا يوجد طلاب بنسبة ٩٧٪ فأعلى في هذا التكليف بعد.</p>') + otherHtml;
+    h97Bind(box);
     box.querySelectorAll('[data-h97]').forEach(b => b.onclick = () => shareReportImage(b, b.dataset.h97 === 'all' ? data : [data[+b.dataset.h97]]));
   }
   const baseRenderResults = g.renderResults;

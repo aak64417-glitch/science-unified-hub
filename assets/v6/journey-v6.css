@@ -401,3 +401,12 @@ html.task-loading body::after{border-color:#D3E2E8!important;border-top-color:va
 .v6cr-h97-note{margin:0 0 8px;font-weight:700;color:#7A5200}
 .v6cr-h97-other{margin-top:10px;background:#fff;border:1px solid #CFE8DA;border-radius:14px;padding:10px 14px;font-weight:600;line-height:1.9}
 .v6cr-h97-other summary{cursor:pointer;font-weight:800;color:#0F5C3A}
+.v6cr-h97 li small,.v6cr-h97-list small{display:block;font-size:.78rem;color:#5E7384;font-weight:600}
+.v6cr-h97-x{flex:0 0 auto;width:30px;height:30px;border:0;border-radius:50%;background:#FBE3E6;color:#B23A48;font-weight:800;cursor:pointer}
+.v6cr-h97-pick{background:#fff;border:2px solid #0F7A43;border-radius:14px;padding:14px;margin-bottom:10px;font-weight:600}
+.v6cr-h97-pick h4{margin:0 0 4px;font-size:1.1rem;color:#0F5C3A}.v6cr-h97-pick p{margin:0 0 10px}
+.v6cr-h97-prow{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.v6cr-h97-pick select{font:inherit;font-weight:700;padding:7px 10px;border-radius:10px;border:1px solid #B9D8C7;background:#fff;color:#16324F}
+.v6cr-h97-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;max-height:420px;overflow:auto}
+.v6cr-h97-list label{display:flex;align-items:center;gap:10px;border:1px solid #D3E2E8;border-radius:10px;padding:8px 10px;cursor:pointer}
+.v6cr-h97-list label.on{background:#E6F6EC;border-color:#0F7A43}.v6cr-h97-list span{flex:1}.v6cr-h97-list input{width:22px;height:22px;accent-color:#0F7A43}
