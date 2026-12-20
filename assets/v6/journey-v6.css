@@ -407,6 +407,8 @@ html.task-loading body::after{border-color:#D3E2E8!important;border-top-color:va
 .v6cr-h97-pick h4{margin:0 0 4px;font-size:1.1rem;color:#0F5C3A}.v6cr-h97-pick p{margin:0 0 10px}
 .v6cr-h97-prow{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .v6cr-h97-pick select{font:inherit;font-weight:700;padding:7px 10px;border-radius:10px;border:1px solid #B9D8C7;background:#fff;color:#16324F}
-.v6cr-h97-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;max-height:420px;overflow:auto}
+.v6cr-h97-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
 .v6cr-h97-list label{display:flex;align-items:center;gap:10px;border:1px solid #D3E2E8;border-radius:10px;padding:8px 10px;cursor:pointer}
+.v6cr-h97-pick .v6cr-h97-count{background:#EFFAF4;border-radius:10px;padding:8px 12px;font-weight:800;color:#0F5C3A}.v6cr-h97-pick h5{margin:16px 0 8px;font-size:1rem;color:#0F5C3A}
+.v6cr-h97-list.in div{display:flex;align-items:center;gap:10px;border:1px dashed #B9D8C7;border-radius:10px;padding:8px 10px;background:#F7FBF9}.v6cr-h97-list.in b{color:#0F7A43}
 .v6cr-h97-list label.on{background:#E6F6EC;border-color:#0F7A43}.v6cr-h97-list span{flex:1}.v6cr-h97-list input{width:22px;height:22px;accent-color:#0F7A43}

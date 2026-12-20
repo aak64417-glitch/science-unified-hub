@@ -566,10 +566,19 @@
   function h97PickerHtml(best) {
     if (!h97Pick) return '';
     const pk = h97Pick;
-    const free = (pk.roster || []).filter(s => (best.get(pk.cls + '|' + nameKey(s.name))?.avg || 0) < 97).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-    const body = !pk.roster ? '<p>جارٍ تحميل أسماء الفصل…</p>' : !pk.roster.length ? '<p>تعذر تحميل أسماء هذا الفصل. تحقق من الاتصال ثم اختر الفصل مرة أخرى.</p>' : !free.length ? '<p>جميع طلاب الفصل موجودون في اللوحة.</p>'
-      : `<div class="v6cr-h97-list">${free.map(s => { const k = nameKey(s.name), b = best.get(pk.cls + '|' + k), on = pk.sel.has(k);
-        return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-h97s="${E(k)}" data-name="${E(s.name)}" ${on ? 'checked' : ''}><span>${E(s.name)}<small>${b ? 'نتيجته المسجلة: ' + b.avg + '%' : 'لم تصل له نتيجة'}</small></span><select data-h97p="${E(k)}" aria-label="النسبة">${[100, 99, 98, 97].map(v => `<option value="${v}" ${on && pk.sel.get(k).avg === v ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`; }).join('')}</div>`;
+    // كل طلاب الفصل يظهرون: المتاحون أولًا، ثم الموجودون في اللوحة (بلا مربع اختيار)، ومعهم من له نتيجة واسمه غير مطابق للقائمة
+    const all = new Map();
+    (pk.roster || []).forEach(s => { const k = nameKey(s.name); if (k && !all.has(k)) all.set(k, { k, name: s.name }); });
+    if (all.size) best.forEach(b => { const k = nameKey(b.name); if (b.cls === pk.cls && k && !all.has(k)) all.set(k, { k, name: b.name, extra: true }); });
+    const rows = [...all.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const isIn = s => (best.get(pk.cls + '|' + s.k)?.avg || 0) >= 97;
+    const free = rows.filter(s => !isIn(s)), inB = rows.filter(isIn);
+    const extra = s => s.extra ? ' — الاسم غير مطابق لقائمة الفصل' : '';
+    const body = !pk.roster ? '<p>جارٍ تحميل أسماء الفصل…</p>' : !rows.length ? '<p>تعذر تحميل أسماء هذا الفصل. تحقق من الاتصال ثم اختر الفصل مرة أخرى.</p>'
+      : `<p class="v6cr-h97-count">عدد الأسماء: ${rows.length} — يمكن اختيارهم: ${free.length} — موجودون في اللوحة: ${inB.length}</p>`
+      + (free.length ? `<div class="v6cr-h97-list">${free.map(s => { const k = s.k, b = best.get(pk.cls + '|' + k), on = pk.sel.has(k);
+        return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-h97s="${E(k)}" data-name="${E(s.name)}" ${on ? 'checked' : ''}><span>${E(s.name)}<small>${b ? 'نتيجته المسجلة: ' + b.avg + '%' : 'لم تصل له نتيجة'}${extra(s)}</small></span><select data-h97p="${E(k)}" aria-label="النسبة">${[100, 99, 98, 97].map(v => `<option value="${v}" ${on && pk.sel.get(k).avg === v ? 'selected' : ''}>${v}%</option>`).join('')}</select></label>`; }).join('')}</div>` : '<p>جميع طلاب الفصل موجودون في اللوحة.</p>')
+      + (inB.length ? `<h5>✅ موجودون في اللوحة، ولا يحتاجون إلى إضافة (${inB.length})</h5><div class="v6cr-h97-list in">${inB.map(s => { const b = best.get(pk.cls + '|' + s.k); return `<div><span>${E(s.name)}<small>${b.manual ? 'أضافه المعلم' : 'وصلت نتيجته'}${extra(s)}</small></span><b>${b.avg}%</b></div>`; }).join('')}</div>` : '');
     return `<div class="v6cr-h97-pick"><h4>➕ إضافة طلاب إلى اللوحة</h4><p>اختر الفصل ثم أسماء الطلاب الذين رأيت نتائجهم وتأكدت منها، وحدد نسبة كل طالب.</p>
       <div class="v6cr-h97-prow"><label>الفصل <select id="h97Cls">${(typeof CLASSES !== 'undefined' ? CLASSES : []).map(c => `<option value="${E(c)}" ${c === pk.cls ? 'selected' : ''}>${E(clsAr(c))}</option>`).join('')}</select></label></div>${body}
       <div class="v6cr-h97-prow"><button type="button" class="btn" id="h97Ok">✅ إضافة المحددين (<b id="h97N">${pk.sel.size}</b>)</button><button type="button" class="btn secondary" id="h97No">إغلاق</button></div></div>`;
