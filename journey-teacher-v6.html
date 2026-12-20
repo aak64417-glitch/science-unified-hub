@@ -209,6 +209,9 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
 
 
 .question-picker-list{display:grid;gap:8px;max-height:56vh;overflow:auto;padding:4px}.question-picker-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:#0b1c30}.question-picker-row input{margin-top:5px;transform:scale(1.2)}.question-picker-row b{display:block;line-height:1.65}.question-picker-row small{display:block;color:var(--muted);margin-top:4px}.question-pick-status{display:block;color:#aefef8;margin-top:6px;font-size:.78rem}.question-picker-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.task-question-picker{white-space:nowrap}.question-edit-btn{white-space:nowrap;background:var(--gold);color:#07111f}.question-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.question-edit-grid .wide{grid-column:1/-1}.question-edit-grid textarea{width:100%;min-height:92px;resize:vertical;padding:12px 13px;border-radius:14px;background:#09182a;border:1px solid var(--line);color:white;outline:none;line-height:1.7}.question-edit-help{font-size:.8rem;color:var(--muted);line-height:1.7;margin-top:5px}.task-lesson-option{display:grid;grid-template-columns:auto 1fr 90px auto;gap:10px;align-items:center}@media(max-width:760px){.task-lesson-option{grid-template-columns:auto 1fr 72px}.task-question-picker{grid-column:2/4;width:100%}.question-picker-row{grid-template-columns:auto 1fr}.question-edit-btn{grid-column:2;width:100%}.question-edit-grid{grid-template-columns:1fr}.question-edit-grid .wide{grid-column:auto}}
+.absent-panel{margin:14px 0;padding:14px;border-radius:18px;background:#FFF3EE;border:2px solid #F0A58A;color:#3B1F14}.absent-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.absent-head h3{margin:0;color:#9A3412}.absent-head small{flex:1;color:#9A3412;font-weight:700}
+.absent-cls{background:#fff;border:1px solid #F3CDBE;border-radius:14px;padding:10px 12px;margin-top:10px;color:#3B1F14;break-inside:auto}.absent-cls>b{color:#9A3412;font-size:1.05rem}.absent-cls ol{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.absent-cls li{display:flex;align-items:center;gap:8px;background:#FFF8F5;border:1px solid #F3CDBE;border-radius:10px;padding:7px 10px;font-weight:700;break-inside:avoid}.absent-cls li i{flex:0 0 28px;height:28px;border-radius:50%;background:#F0A58A;color:#3B1F14;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.85rem}
+@media print{#reportAbsentCopy{display:none}}
 </style><link rel="stylesheet" href="assets/v6/journey-v6.css?v=20261220-h97d"></head>
 <body><div class="wrap">
 <header class="topbar glass"><div class="brand"><div class="logo">📊</div><div><h1>لوحة المعلم <small style="font-size:.7em;color:#9fb2c8">V6</small></h1><p id="teacherSub"></p></div></div><div class="actions"><a class="btn secondary" href="index.html">المنصة الموحدة</a><a class="btn secondary" href="journey-student-recovery-v4.html">معاينة منصة الطالب</a></div></header>
@@ -232,7 +235,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
     <button id="participationGenerateBtn" class="btn">عرض تقرير المشاركين</button>
     <button id="participationShareCenterBtn" class="btn secondary">مشاركة عبر واتساب / تلجرام</button>
   </div>
-  <div class="note good" style="margin-top:12px">التقرير يعرض المشاركين فقط، مع عدد المحاولات وأفضل وآخر نتيجة، ويذكر عدد غير المشاركين دون سرد أسمائهم في الرسالة العامة.</div>
+  <div class="note good" style="margin-top:12px">التقرير يعرض المشاركين مع عدد المحاولات وأفضل وآخر نتيجة، ثم أسماء غير المشاركين. أما رسالة واتساب العامة فتذكر عددهم فقط دون أسمائهم.</div>
 </section>
 
 <section id="resultsTab" class="panel glass hidden">
@@ -270,6 +273,10 @@ button,input,select{font:inherit}button{cursor:pointer}a{text-decoration:none;co
     <div class="table-wrap"><table><thead><tr>
       <th>المركز</th><th>الطالب</th><th>وقت إنهاء المحاولة (بالثانية)</th><th>الدرجة</th><th>المحاولة الكاملة</th><th>التحقق</th>
     </tr></thead><tbody id="mastersBody"></tbody></table></div>
+  </div>
+  <div id="absentPanel" class="absent-panel hidden">
+    <div class="absent-head"><h3>⏳ لم يشاركوا حتى الآن</h3><small id="absentTask"></small><button type="button" id="absentCopyBtn" class="btn secondary">📋 نسخ الأسماء</button></div>
+    <div id="absentBody"></div>
   </div>
   <div class="note good">يظهر صف واحد لكل طالب في كل درس/تكليف، وتُحسب مؤشرات المحاولات من جميع النتائج المسجلة دون حذف أي محاولة.</div>
   <div class="table-wrap"><table><thead><tr>
@@ -1368,10 +1375,66 @@ function renderMasters(){
   return {cls,list:all.slice(0,3),next:all[3]||null,count:all.length};
  });
  window.__mastersReport={title,groups};
+ renderAbsent(title).catch(e=>console.warn('absent',e));
  const flagged=groups.reduce((n,g)=>n+g.list.filter(x=>x.flags.length).length,0);
  if(info&&flagged)info.textContent+=' — ⚠️ يوجد '+flagged+' ملاحظة تحتاج تحققًا قبل التكريم';
  body.innerHTML=groups.map(g=>`<tr><td colspan="6" style="background:#0F8B8D;color:#fff;font-weight:900">الفصل ${esc(clsAr(g.cls))} — عدد الحاصلين على ١٠٠٪: ${g.count}</td></tr>`+g.list.map((x,i)=>`<tr style="background:${x.flags.length?'#FFE1E1':'#FFF1C2'}"><td><b>${MASTERS_MEDALS[i]} ${MASTERS_PLACES[i]}</b></td><td><b>${esc(x.name)}</b></td><td>${esc(mastersExactTime(x.time))}</td><td>${(x.qs?esc(x.score)+' / '+esc(x.qs):'١٠٠٪')}</td><td>${x.attempt} من ${x.total}</td><td>${x.flags.length?'⚠️ '+x.flags.map(esc).join('<br>⚠️ '):'✅ سليم'}</td></tr>`).join('')+(g.next?`<tr><td colspan="6" style="color:#5E7384">الرابع في الترتيب: ${esc(g.next.name)} — ${esc(mastersExactTime(g.next.time))}</td></tr>`:'')).join('')||'<tr><td colspan="6">لا يوجد طالب حصل على ١٠٠٪ في هذا التكليف بعد.</td></tr>';
 }
+/* ---------- غير المشاركين في التكليف: قائمة الفصل ناقص من له نتيجة ---------- */
+function absentClassesFor(title,cls,task){
+ if(cls&&task)return [cls];
+ const set=new Set(),key=String(title||'').trim();
+ const list=task?[task]:(Array.isArray(tasks)?tasks:[]).filter(t=>key&&String(t.title||'').trim()===key);
+ list.forEach(t=>{const c=normalizeClassName(t.className);if(c&&CLASSES.includes(c))set.add(c);else (GRADE_CLASSES[taskGrade(t)]||[]).forEach(x=>set.add(x))});
+ if(!task)results.forEach(r=>{if(key&&resultTitle(r)===key&&CLASSES.includes(r.className))set.add(r.className)});
+ if(cls)return !set.size||set.has(cls)?[cls]:[]; // فصل لم يُسند إليه التكليف لا يُعد طلابه غير مشاركين
+ return [...set].sort(classSort);
+}
+const __absentTried=new Set();
+async function ensureRosters(classes){
+ for(const c of classes){
+  if((studentRoster[c]||[]).length||__absentTried.has(c))continue;
+  try{const r=await jsonp({action:'getStudents',className:c});
+   if(r&&r.ok!==false&&Array.isArray(r.students)){__absentTried.add(c);if(r.students.length)studentRoster[c]=r.students.map(s=>({code:String(s.code||''),name:String(s.name||'')}))}
+  }catch(e){console.warn('roster',c,e)}
+ }
+}
+/* المطابقة بالاسم أولًا، وبالرمز فقط إذا كان اسم النتيجة غير موجود في القائمة (اسم عُدّل لاحقًا) */
+function absentStudents(cls,rows){
+ const list=(studentRoster[cls]||[]).filter(s=>String(s.name||'').trim());
+ const known=new Set(list.map(s=>normalizeStudentNameKey(s.name))),names=new Set(),codes=new Set();
+ rows.forEach(r=>{if(r.className!==cls)return;const k=normalizeStudentNameKey(r.studentName);names.add(k);if(!known.has(k)&&r.studentCode)codes.add(String(r.studentCode))});
+ return list.filter(s=>!names.has(normalizeStudentNameKey(s.name))&&!(s.code&&codes.has(String(s.code)))).map(s=>String(s.name).trim()).sort((a,b)=>AR_NAME_COLLATOR.compare(a,b));
+}
+function absentText(title,groups){
+ const lines=['⏳ الطلاب الذين لم يشاركوا حتى الآن','📘 التكليف: '+(title||'—')];
+ groups.forEach(g=>{if(!g.names.length)return;lines.push('',`🏫 الفصل ${clsAr(g.cls)} (${clsAr(g.names.length)})`);g.names.forEach((n,i)=>lines.push(`${clsAr(i+1)}. ${n}`))});
+ return lines.join('\n');
+}
+function absentGroupsHtml(groups){
+ return groups.map(g=>`<div class="absent-cls"><b>الفصل ${esc(clsAr(g.cls))}: ${g.total?(g.names.length?`لم يشارك ${clsAr(g.names.length)} من ${clsAr(g.total)}`:'شارك جميع الطلاب ✅'):'تعذر تحميل قائمة أسماء الفصل'}</b>${g.names.length?'<ol>'+g.names.map((n,i)=>`<li><i>${clsAr(i+1)}</i>${esc(n)}</li>`).join('')+'</ol>':''}</div>`).join('');
+}
+function absentGroups(classes,rows){
+ return classes.map(cls=>({cls,total:(studentRoster[cls]||[]).length,names:absentStudents(cls,rows)})).filter(g=>g.total||rows.some(r=>r.className===g.cls));
+}
+let __absentRun=0,__absentLast=null;
+async function renderAbsent(title){
+ const box=$('absentPanel');if(!box)return;
+ const run=++__absentRun;__absentLast=null;
+ if(!title||!results.length){box.classList.add('hidden');return}
+ const classes=absentClassesFor(title,$('classFilter')?.value||'');
+ box.classList.remove('hidden');$('absentTask').textContent='التكليف: '+title;
+ if(classes.some(c=>!(studentRoster[c]||[]).length&&!__absentTried.has(c))){$('absentBody').textContent='جارٍ تحميل قوائم الفصول…';$('absentCopyBtn').disabled=true;await ensureRosters(classes);if(run!==__absentRun)return}
+ const ids=new Set(tasks.filter(t=>String(t.title||'').trim()===String(title).trim()).map(t=>String(t.id)));
+ const rows=results.filter(r=>resultTitle(r)===title||(r.taskId&&ids.has(String(r.taskId))));
+ const groups=absentGroups(classes,rows);
+ __absentLast={title,groups};$('absentCopyBtn').disabled=!groups.some(g=>g.names.length);
+ $('absentBody').innerHTML=absentGroupsHtml(groups)||(classes.length?'لا توجد قوائم أسماء لهذا التكليف.':'هذا التكليف غير مسند إلى الفصل المحدد.');
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#absentCopyBtn')&&__absentLast)copyTextSafely(absentText(__absentLast.title,__absentLast.groups),'تم نسخ أسماء غير المشاركين.');
+ else if(e.target.closest('#reportAbsentCopy')&&window.__reportAbsent)copyTextSafely(absentText(window.__reportAbsent.title,window.__reportAbsent.groups),'تم نسخ أسماء غير المشاركين.');
+});
 function mastersShareText(){
  const R=window.__mastersReport||{groups:[]};
  const lines=['🏆 *أوائل المتقنين (١٠٠٪) — الثلاثة الأوائل في كل فصل*','🔬 منصة رحلة عالم العلوم — مدرسة أبي الدرداء المتوسطة','📘 التكليف: '+(R.title||'—')];
@@ -1658,19 +1721,18 @@ function participationData(taskId=''){
  const groups=new Map();
  raw.forEach(r=>{
    const key=[r.className,String(r.studentCode||''),normalizeStudentNameKey(r.studentName)].join('|');
-   if(!groups.has(key))groups.set(key,{studentName:r.studentName,className:r.className,rows:[]});
+   if(!groups.has(key))groups.set(key,{studentName:r.studentName,studentCode:r.studentCode||'',className:r.className,rows:[]});
    groups.get(key).rows.push(r);
  });
  const participants=[...groups.values()].map(g=>{
    g.rows.sort((a,b)=>(new Date(resultTime(a)).getTime()||0)-(new Date(resultTime(b)).getTime()||0));
-   const vals=g.rows.map(resultPercent);return {studentName:g.studentName,className:g.className,attempts:g.rows.length,bestPct:Math.max(...vals),lastPct:resultPercent(g.rows[g.rows.length-1])}
+   const vals=g.rows.map(resultPercent);return {studentName:g.studentName,studentCode:g.studentCode,className:g.className,attempts:g.rows.length,bestPct:Math.max(...vals),lastPct:resultPercent(g.rows[g.rows.length-1])}
  }).sort((a,b)=>AR_NAME_COLLATOR.compare(a.studentName,b.studentName));
- let totalStudents=0;
- if(cls) totalStudents=(studentRoster[cls]||[]).length;
- else totalStudents=Object.values(studentRoster||{}).reduce((s,a)=>s+(Array.isArray(a)?a.length:0),0);
+ const absentGroupsList=absentGroups(absentClassesFor(title,cls,selectedTask),participants);
+ let totalStudents=absentGroupsList.reduce((s,g)=>s+g.total,0);
  if(!totalStudents) totalStudents=participants.length;
- const attempts=raw.length,participated=participants.length,notParticipated=Math.max(0,totalStudents-participated),rate=totalStudents?Math.round(participated/totalStudents*100):0;
- return {task:selectedTask,title:title||selectedTask?.title||'التكليف المحدد',className:cls||'كل الفصول',participants,totalStudents,attempts,participated,notParticipated,rate,legacyMatched};
+ const attempts=raw.length,participated=participants.length,notParticipated=absentGroupsList.reduce((s,g)=>s+g.names.length,0),rate=totalStudents?Math.min(100,Math.round(participated/totalStudents*100)):0;
+ return {task:selectedTask,title:title||selectedTask?.title||'التكليف المحدد',className:cls||'كل الفصول',participants,totalStudents,attempts,participated,notParticipated,rate,legacyMatched,absent:absentGroupsList};
 }
 function participationShareText(d){
  const lines=[`🌟 نجوم العلوم لهذا اليوم`,`📘 النشاط: ${d.title}`,`🏫 الفصل: ${d.className}`,`✅ عدد المشاركين: ${d.participated} من ${d.totalStudents} (${d.rate}%)`,`🔁 إجمالي المحاولات: ${d.attempts}`,''];
@@ -1690,22 +1752,10 @@ async function generateParticipationReport(taskId=''){
  if(btn){btn.disabled=true;btn.textContent='جاري فتح التقرير...';}
 
  try{
-   // حمّل قائمة الفصل المحدد فقط بدل تحميل الفصول الثمانية كلها.
-   const cls=d.className;
-   if(cls&&cls!=='كل الفصول'&&!(studentRoster[cls]||[]).length){
-     try{
-       const r=await jsonp({action:'getStudents',className:cls});
-       if(r&&r.ok!==false&&Array.isArray(r.students)){
-         studentRoster[cls]=r.students.map(s=>({
-           code:String(s.code||''),
-           name:String(s.name||'')
-         }));
-         d=participationData(taskId);
-       }
-     }catch(e){
-       console.warn('تعذر تحميل قائمة الفصل، سيعرض التقرير بالبيانات المتاحة:',e);
-     }
-   }
+   // حمّل قوائم فصول هذا التكليف فقط.
+   await ensureRosters(absentClassesFor(d.title,d.className==='كل الفصول'?'':d.className,d.task));
+   d=participationData(taskId);
+   window.__reportAbsent={title:d.title,groups:d.absent};
 
    __currentShareText=participationShareText(d);
 
@@ -1738,6 +1788,8 @@ async function generateParticipationReport(taskId=''){
          <thead><tr><th>#</th><th>الطالب</th><th>الفصل</th><th>المحاولات</th><th>أفضل نتيجة</th><th>آخر نتيجة</th></tr></thead>
          <tbody>${rows}</tbody>
        </table>
+       <h3 style="margin:18px 0 0;color:#9A3412">الطلاب الذين لم يشاركوا حتى الآن (${clsAr(d.notParticipated)}) ${d.notParticipated?'<button type="button" id="reportAbsentCopy" class="btn secondary">📋 نسخ الأسماء</button>':''}</h3>
+       ${absentGroupsHtml(d.absent)}
      </div>`;
 
    $('reportModal').classList.remove('hidden');
